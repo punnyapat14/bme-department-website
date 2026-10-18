@@ -37,7 +37,7 @@ const FadeInSection = ({ children, delay = "0s", className = "" }) => {
 };
 
 // ==========================================
-// 📌 ปุ่มแก้ไข (Edit / Delete) มาตรฐาน (แสดงตลอดเวลา ไม่ซ่อนแล้ว)
+// 📌 ปุ่มแก้ไข (Edit / Delete) มาตรฐาน
 // ==========================================
 const ActionButtons = ({ onEdit, onDelete, positionClass = "top-3 right-3" }) => (
   <div className={`absolute ${positionClass} flex gap-2 z-20`}>
@@ -52,6 +52,13 @@ const ActionButtons = ({ onEdit, onDelete, positionClass = "top-3 right-3" }) =>
       </button>
     )}
   </div>
+);
+
+// 🔘 📌 ปุ่มแก้ไขแบนเนอร์ (สีขาวขอบเทา วางข้างๆ แบนเนอร์)
+const BannerEditBtn = ({ onClick, className = "" }) => (
+  <button type="button" onClick={onClick} className={`flex-shrink-0 z-30 p-2.5 bg-white border border-slate-200 text-slate-500 rounded-xl shadow-sm hover:bg-slate-50 hover:text-purple-600 transition-all active:scale-95 ${className}`}>
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+  </button>
 );
 
 // Form ดั้งเดิมแบบว่างเปล่าสำหรับการ์ดบุคลากร
@@ -101,6 +108,7 @@ export default function Personnel() {
   const [showModal, setShowModal] = useState(false);
   const [modalType, setModalType] = useState('personnel'); 
   const [editingItem, setEditingItem] = useState(null); 
+  const [editBannerField, setEditBannerField] = useState(''); // 📌 ระบุว่ากำลังแก้แบนเนอร์ไหน (sec_faculty หรือ sec_support)
   const [formData, setFormData] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -153,23 +161,26 @@ export default function Personnel() {
     
     if (type === 'content') {
       setFormData(pageContent);
-    } else if (type === 'editBanners') {
-      // 📌 เปิดหน้าต่างฟอร์มเพื่อแก้ชื่อแบนเนอร์
-      setFormData({
-        ...pageContent,
-        sec_faculty_title: pageContent.sec_faculty_title || 'อาจารย์ประจำสาขาวิชา',
-        sec_support_title: pageContent.sec_support_title || 'บุคลากรฝ่ายสนับสนุน'
-      });
     } else {
       if (item && typeof item === 'object') {
         setEditingItem(item);
         setFormData(item);
       } else {
         setEditingItem(null);
-        // หากเป็นการเพิ่มใหม่ สามารถส่ง category มาทาง item ได้
         setFormData({ ...EMPTY_FORM, category: typeof item === 'string' ? item : 'faculty' });
       }
     }
+    setShowModal(true);
+  };
+
+  // 📌 ฟังก์ชันเปิด Modal แก้ไขแบนเนอร์
+  const openBannerModal = (field) => {
+    setModalType('banner');
+    setEditBannerField(field); // เช่น 'sec_faculty'
+    setFormData({
+      title: pageContent[`${field}_title`] || '',
+      subtitle: pageContent[`${field}_subtitle`] || ''
+    });
     setShowModal(true);
   };
 
@@ -183,9 +194,9 @@ export default function Personnel() {
     const filePath = `personnel-images/${fileName}`; 
 
     try {
-      const { error: uploadError } = await supabase.storage.from('images').upload(filePath, file);
+      const { error: uploadError } = await supabase.storage.from('EVENT').upload(filePath, file); // ใช้ EVENT bucket
       if (uploadError) throw uploadError;
-      const { data } = supabase.storage.from('images').getPublicUrl(filePath);
+      const { data } = supabase.storage.from('EVENT').getPublicUrl(filePath);
       setFormData({ ...formData, image_url: data.publicUrl });
     } catch (error) {
       alert('อัปโหลดรูปภาพไม่สำเร็จ');
@@ -201,26 +212,32 @@ export default function Personnel() {
     try {
       setSubmitting(true);
       
-      // 1. บันทึกข้อมูลข้อความส่วนหัว และ ข้อความแบนเนอร์
-      if (modalType === 'content' || modalType === 'editBanners') {
+      // 1. บันทึกข้อมูลข้อความส่วนหัว
+      if (modalType === 'content') {
         const payload = {
           id: 1,
           title: formData.title || pageContent.title || '',
           subtitle: formData.subtitle || pageContent.subtitle || '',
-          description: formData.description || pageContent.description || '',
-          sec_faculty_title: formData.sec_faculty_title || pageContent.sec_faculty_title || 'อาจารย์ประจำสาขาวิชา',
-          sec_support_title: formData.sec_support_title || pageContent.sec_support_title || 'บุคลากรฝ่ายสนับสนุน'
+          description: formData.description || pageContent.description || ''
         };
 
-        const { data, error } = await supabase
-          .from('personnel_page_content')
-          .upsert(payload, { onConflict: 'id' })
-          .select();
-
+        const { data, error } = await supabase.from('personnel_page_content').upsert(payload, { onConflict: 'id' }).select();
         if (error) throw error;
         if (data && data.length > 0) setPageContent(data[0]);
 
-      // 2. บันทึกข้อมูลการ์ดบุคลากร
+      // 📌 2. บันทึกข้อมูลข้อความแบนเนอร์
+      } else if (modalType === 'banner') {
+        const payload = {
+          id: 1,
+          [`${editBannerField}_title`]: formData.title,
+          [`${editBannerField}_subtitle`]: formData.subtitle
+        };
+
+        const { data, error } = await supabase.from('personnel_page_content').upsert(payload, { onConflict: 'id' }).select();
+        if (error) throw error;
+        if (data && data.length > 0) setPageContent(data[0]);
+
+      // 3. บันทึกข้อมูลการ์ดบุคลากร
       } else {
         if (!formData.name_th.trim()) {
           alert('กรุณากรอกชื่อ-นามสกุล (ภาษาไทย)');
@@ -287,7 +304,6 @@ export default function Personnel() {
     <FadeInSection key={person.id} delay={`${(idx % 3) * 0.1}s`} className="h-full">
       <div className={`group flex flex-col overflow-hidden h-full ${personCardGlass} relative`}>
         
-        {/* 📌 เปลี่ยนมาใช้ปุ่ม ActionButtons ที่แสดงถาวร (ไม่มี opacity-0 แล้ว) */}
         {canManagePersonnel && (
           <ActionButtons onEdit={() => openModal(person, 'personnel')} onDelete={() => handleDeletePersonnel(person)} />
         )}
@@ -367,21 +383,20 @@ export default function Personnel() {
             <>
               <FadeInSection delay="0.2s">
                 <div className={sectionWrapperGlass}>
-                  <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-10 max-w-4xl mx-auto">
+                  <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-10 max-w-4xl mx-auto relative">
                     
-                    {/* แบนเนอร์ + ปุ่มแก้ไข */}
-                    <div className="flex-1 w-full flex items-center gap-2">
-                      <div className="flex-1"><SectionBanner text={pageContent.sec_faculty_title || 'อาจารย์ประจำสาขาวิชา'} variant="website" /></div>
-                      {canManagePersonnel && (
-                        <button onClick={() => openModal(null, 'editBanners')} title="แก้ไขข้อความแบนเนอร์" className="p-2.5 bg-slate-100/80 text-slate-500 rounded-xl hover:bg-purple-100 hover:text-purple-600 transition shadow-sm border border-slate-200">
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-                        </button>
-                      )}
+                    {/* 📌 แบนเนอร์ + คำอธิบาย + ปุ่มแก้ไข */}
+                    <div className="flex-1 w-full flex justify-center items-start gap-3">
+                      <div className="flex flex-col items-center">
+                        <SectionBanner text={pageContent.sec_faculty_title || 'อาจารย์ประจำสาขาวิชา'} variant="website" />
+                        {pageContent.sec_faculty_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageContent.sec_faculty_subtitle}</p>}
+                      </div>
+                      {canManagePersonnel && <BannerEditBtn onClick={() => openBannerModal('sec_faculty')} className="mt-2 md:mt-4" />}
                     </div>
 
                     {/* ปุ่มเพิ่มข้อมูล */}
                     {canManagePersonnel && (
-                      <button onClick={() => openModal('faculty', 'personnel')} className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold shadow hover:bg-purple-700 shrink-0">
+                      <button onClick={() => openModal('faculty', 'personnel')} className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold shadow hover:bg-purple-700 shrink-0 md:absolute right-0 top-4">
                         + เพิ่มบุคลากร
                       </button>
                     )}
@@ -400,21 +415,20 @@ export default function Personnel() {
               {/* ---------------- การ์ดใหญ่ที่ 2: ฝ่ายสนับสนุน ---------------- */}
               <FadeInSection delay="0.3s">
                 <div className={sectionWrapperGlass}>
-                  <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-10 max-w-4xl mx-auto">
+                  <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-10 max-w-4xl mx-auto relative">
                     
-                    {/* แบนเนอร์ + ปุ่มแก้ไข */}
-                    <div className="flex-1 w-full flex items-center gap-2">
-                      <div className="flex-1"><SectionBanner text={pageContent.sec_support_title || 'บุคลากรฝ่ายสนับสนุน'} variant="calendar" /></div>
-                      {canManagePersonnel && (
-                        <button onClick={() => openModal(null, 'editBanners')} title="แก้ไขข้อความแบนเนอร์" className="p-2.5 bg-slate-100/80 text-slate-500 rounded-xl hover:bg-purple-100 hover:text-purple-600 transition shadow-sm border border-slate-200">
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-                        </button>
-                      )}
+                    {/* 📌 แบนเนอร์ + คำอธิบาย + ปุ่มแก้ไข */}
+                    <div className="flex-1 w-full flex justify-center items-start gap-3">
+                      <div className="flex flex-col items-center">
+                        <SectionBanner text={pageContent.sec_support_title || 'บุคลากรฝ่ายสนับสนุน'} variant="calendar" />
+                        {pageContent.sec_support_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageContent.sec_support_subtitle}</p>}
+                      </div>
+                      {canManagePersonnel && <BannerEditBtn onClick={() => openBannerModal('sec_support')} className="mt-2 md:mt-4" />}
                     </div>
 
                     {/* ปุ่มเพิ่มข้อมูล */}
                     {canManagePersonnel && (
-                      <button onClick={() => openModal('support', 'personnel')} className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold shadow hover:bg-purple-700 shrink-0">
+                      <button onClick={() => openModal('support', 'personnel')} className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold shadow hover:bg-purple-700 shrink-0 md:absolute right-0 top-4">
                         + เพิ่มบุคลากร
                       </button>
                     )}
@@ -451,39 +465,39 @@ export default function Personnel() {
               <div className="flex justify-between items-center border-b border-slate-100 pb-4">
                 <h3 className="text-xl font-extrabold text-slate-900">
                   {modalType === 'content' ? '✏️ แก้ไขข้อความส่วนหัว' : 
-                   modalType === 'editBanners' ? '✏️ แก้ไขข้อความแบนเนอร์' : 
+                   modalType === 'banner' ? '✏️ แก้ไขข้อความแบนเนอร์' : 
                    (editingItem ? '✏️ แก้ไขข้อมูลบุคลากร' : '✨ เพิ่มข้อมูลบุคลากร')}
                 </h3>
-                <button type="button" onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-700 font-bold text-xl">✕</button>
+                <button type="button" onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-700 font-bold text-xl bg-slate-50 hover:bg-slate-100 w-8 h-8 rounded-full flex items-center justify-center transition-colors">✕</button>
               </div>
 
               {/* ---------------- โหมด: แก้ไขข้อความส่วนหัว ---------------- */}
               {modalType === 'content' ? (
                 <div className="space-y-4 pt-2">
                   <div>
-                    <label className="block text-sm font-bold text-slate-600 mb-1">หัวข้อหลัก (Title)</label>
+                    <label className="block text-sm font-bold text-slate-600 mb-1">หัวข้อหลัก</label>
                     <input type="text" value={formData.title || ''} onChange={(e) => setFormData({...formData, title: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500" />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-slate-600 mb-1">พาดหัวย่อย (Subtitle)</label>
-                    <input type="text" value={formData.subtitle || ''} onChange={(e) => setFormData({...formData, subtitle: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500" />
+                    <label className="block text-sm font-bold text-slate-600 mb-1">พาดหัวย่อย</label>
+                    <textarea rows="3" value={formData.subtitle || ''} onChange={(e) => setFormData({...formData, subtitle: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl resize-none focus:outline-none focus:border-purple-500 whitespace-pre-line"></textarea>
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-slate-600 mb-1">คำอธิบาย (Description)</label>
-                    <textarea rows="3" value={formData.description || ''} onChange={(e) => setFormData({...formData, description: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl resize-none focus:outline-none focus:border-purple-500"></textarea>
+                    <label className="block text-sm font-bold text-slate-600 mb-1">คำอธิบาย</label>
+                    <textarea rows="3" value={formData.description || ''} onChange={(e) => setFormData({...formData, description: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl resize-none focus:outline-none focus:border-purple-500 whitespace-pre-line"></textarea>
                   </div>
                 </div>
               ) : 
               /* ---------------- โหมด: แก้ไขข้อความแบนเนอร์ ---------------- */
-              modalType === 'editBanners' ? (
+              modalType === 'banner' ? (
                 <div className="grid grid-cols-1 gap-4 pt-2">
                   <div>
-                    <label className="block text-sm font-bold text-slate-600 mb-1">แบนเนอร์ส่วนอาจารย์</label>
-                    <input type="text" value={formData.sec_faculty_title || ''} onChange={(e) => setFormData({...formData, sec_faculty_title: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500" />
+                    <label className="block text-[12px] font-bold text-slate-600 mb-1">ชื่อแบรนด์เนอร์</label>
+                    <input type="text" value={formData.title || ''} onChange={(e) => setFormData({...formData, title: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 text-sm" />
                   </div>
                   <div>
-                    <label className="block text-sm font-bold text-slate-600 mb-1">แบนเนอร์ส่วนฝ่ายสนับสนุน</label>
-                    <input type="text" value={formData.sec_support_title || ''} onChange={(e) => setFormData({...formData, sec_support_title: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500" />
+                    <label className="block text-[12px] font-bold text-slate-600 mb-1">คำอธิบายแบรนด์เนอร์</label>
+                    <textarea rows="3" value={formData.subtitle || ''} onChange={(e) => setFormData({...formData, subtitle: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 text-sm whitespace-pre-line"></textarea>
                   </div>
                 </div>
               ) : (
@@ -525,9 +539,15 @@ export default function Personnel() {
                     <input type="text" value={formData.education} onChange={(e) => setFormData({ ...formData, education: e.target.value })} placeholder="เช่น วศ.ด. (วิศวกรรมไฟฟ้า) สจล." className="w-full mt-1 px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:border-purple-500" />
                   </div>
 
-                  <div className="sm:col-span-2 border border-slate-200 p-4 rounded-xl bg-slate-50">
-                    <label className="block text-sm font-bold text-slate-700 mb-2">อัปโหลดรูปภาพ (Supabase Storage)</label>
-                    <input type="file" accept="image/*" onChange={handleImageUpload} disabled={isUploading} className="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100" />
+                  {/* 📌 เพิ่มคำแนะนำขนาดภาพ */}
+                  <div className="sm:col-span-2 border border-slate-200 p-4 rounded-xl bg-slate-50 mt-2">
+                    <div className="flex justify-between items-end mb-2">
+                      <label className="block text-sm font-bold text-slate-700">อัปโหลดรูปภาพ</label>
+                      <span className="text-[10px] font-medium text-slate-500 bg-white px-2 py-1 rounded-md border border-slate-200 shadow-sm flex items-center gap-1">
+                        <span className="text-amber-500 text-[12px] leading-none">💡</span> แนะนำสัดส่วนแนวตั้ง 3:4 (เช่น 600 x 800 px)
+                      </span>
+                    </div>
+                    <input type="file" accept="image/*" onChange={handleImageUpload} disabled={isUploading} className="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100 mt-2" />
                     {isUploading && <p className="text-sm text-purple-600 mt-2 animate-pulse">กำลังอัปโหลดรูปภาพ...</p>}
                     
                     <div className="mt-3">
@@ -554,9 +574,9 @@ export default function Personnel() {
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-4 border-t border-slate-100 mt-4">
+              <div className="flex justify-end gap-2 pt-4 border-t border-slate-100 mt-6 shrink-0">
                 <button type="button" onClick={() => setShowModal(false)} disabled={submitting || isUploading} className="px-5 py-2.5 rounded-full text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">ยกเลิก</button>
-                <button type="submit" disabled={submitting || isUploading} className="px-6 py-2.5 rounded-full text-sm font-bold text-white bg-purple-700 hover:bg-purple-800 disabled:opacity-50 transition-colors flex items-center gap-2">
+                <button type="submit" disabled={submitting || isUploading} className="px-6 py-2.5 rounded-full text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 transition-colors flex items-center gap-2 shadow-md">
                   {(submitting || isUploading) && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>}
                   บันทึกข้อมูล
                 </button>

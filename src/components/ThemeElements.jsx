@@ -37,7 +37,7 @@ export const AuroraBackground = () => (
 );
 
 // ==========================================
-// 📌 Component: ป้ายแบนเนอร์ (รองรับทุกหน้าจอ)
+// 📌 Component: ป้ายแบนเนอร์ (อัปเดตให้ขนาดพอดีกับข้อความ)
 // ==========================================
 export const SectionBanner = ({ text }) => {
   // 🎨 พื้นหลังสีม่วงอ่อน
@@ -53,7 +53,8 @@ export const SectionBanner = ({ text }) => {
       viewport={{ once: true, margin: "-50px" }}
       whileHover={{ scale: 1.015, y: -2 }}
       transition={{ duration: 0.4 }}
-      className={`relative w-full mx-auto mb-8 md:mb-12 min-h-[4.5rem] sm:min-h-[5rem] md:min-h-[6rem] py-3 px-4 rounded-[1.25rem] md:rounded-[2rem] overflow-hidden flex items-center justify-center cursor-default ${bgColor} shadow-[0_8px_30px_rgba(0,0,0,0.08),inset_0_1px_1px_rgba(255,255,255,0.8)] group`}
+      // 📌 เปลี่ยน w-full เป็น w-fit และเพิ่ม px-10 md:px-16 เพื่อให้กว้างพอดีข้อความและตรงกลางเสมอ
+      className={`relative w-fit max-w-full mx-auto mb-8 md:mb-12 min-h-[4.5rem] sm:min-h-[5rem] md:min-h-[6rem] py-3 px-10 md:px-16 rounded-[1.25rem] md:rounded-[2rem] overflow-hidden flex items-center justify-center cursor-default ${bgColor} shadow-[0_8px_30px_rgba(0,0,0,0.08),inset_0_1px_1px_rgba(255,255,255,0.8)] group`}
     >
       {/* 🌟 1. เลเยอร์ก้อนเมฆนูน (Puffy Blobs) */}
       <div className={`-bottom-10 -left-6 w-24 h-24 sm:w-28 sm:h-28 md:w-36 md:h-36 ${cloudStyle}`} />
@@ -77,7 +78,7 @@ export const SectionBanner = ({ text }) => {
       <div className="absolute top-0 inset-x-0 h-1/2 bg-gradient-to-b from-white/60 to-transparent rounded-t-[1.25rem] md:rounded-t-[2rem] pointer-events-none" />
 
       {/* 📝 4. ข้อความตรงกลาง */}
-      <h2 className="relative z-10 text-xl sm:text-2xl md:text-3xl lg:text-4xl font-extrabold tracking-tight text-[#2d1b69] drop-shadow-[0_2px_4px_rgba(255,255,255,0.7)] px-2 sm:px-6 text-center leading-snug break-words">
+      <h2 className="relative z-10 text-xl sm:text-2xl md:text-3xl lg:text-4xl font-extrabold tracking-tight text-[#2d1b69] drop-shadow-[0_2px_4px_rgba(255,255,255,0.7)] text-center leading-snug break-words">
         {text}
       </h2>
       

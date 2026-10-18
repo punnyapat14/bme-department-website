@@ -117,7 +117,8 @@ export default function Events() {
   
   const [pageSettings, setPageSettings] = useState({
     header_title: 'ข่าวสารประชาสัมพันธ์',
-    latest_banner: 'ข่าวประชาสัมพันธ์ล่าสุด', // 📌 เพิ่มตัวแปรสำหรับแบนเนอร์ล่าสุด
+    header_subtitle: 'ติดตามข่าวสาร ประกาศสำคัญ และกิจกรรมต่างๆ ของภาควิชาฯ ได้ที่นี่', // 📌 เพิ่มตัวแปรคำอธิบายใต้หัวข้อหลัก
+    latest_banner: 'ข่าวประชาสัมพันธ์ล่าสุด',
     academic_banner: 'ข่าวประชาสัมพันธ์วิชาการ',
     activity_banner: 'ข่าวประชาสัมพันธ์กิจกรรม',
     timeline_title: 'กำหนดการเร็วๆ นี้'
@@ -342,9 +343,15 @@ export default function Events() {
             {canManage && (
               <ActionButtons onEdit={() => handleOpenSettings('header')} positionClass="-top-2 right-0 md:-right-8" hideDelete={true} />
             )}
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold mb-6 tracking-tight leading-[1.2] text-transparent bg-clip-text bg-gradient-to-r from-slate-900 via-purple-800 to-rose-600 drop-shadow-sm">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold mb-4 tracking-tight leading-[1.2] text-transparent bg-clip-text bg-gradient-to-r from-slate-900 via-purple-800 to-rose-600 drop-shadow-sm">
               {pageSettings.header_title}
             </h1>
+            {/* 📌 เพิ่มส่วนแสดงผลคำอธิบายใต้หัวข้อหลัก */}
+            {pageSettings.header_subtitle && (
+              <p className="font-medium text-slate-600 text-lg md:text-xl leading-relaxed mx-auto max-w-2xl whitespace-pre-line">
+                {pageSettings.header_subtitle}
+              </p>
+            )}
           </div>
         </FadeInSection>
 
@@ -353,7 +360,6 @@ export default function Events() {
             
             {latestEvent && (
                 <FadeInSection delay="0.2s">
-                {/* 📌 แบนเนอร์ข่าวล่าสุด เพิ่มปุ่มแก้ไขด้านขวาเหมือนอันอื่นแล้ว */}
                 <div className="mb-6 flex items-center gap-3 w-full group relative">
                   <div className="flex-1 w-full">
                     <SectionBanner text={pageSettings.latest_banner || 'ข่าวประชาสัมพันธ์ล่าสุด'} variant="exam" />
@@ -526,14 +532,20 @@ export default function Events() {
               <button type="button" onClick={() => setIsSettingsModalOpen(false)} className="text-slate-400 hover:text-slate-700 font-bold text-xl p-2 rounded-full hover:bg-slate-100 transition-colors">✕</button>
             </div>
             
-            <div className="p-6">
+            <div className="p-6 space-y-4">
               {settingsModalType === 'header' && (
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">หัวข้อหลักเว็บ</label>
-                  <input type="text" value={settingsForm.header_title || ''} onChange={e => setSettingsForm({...settingsForm, header_title: e.target.value})} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm" />
-                </div>
+                <>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">หัวข้อหลักเว็บ</label>
+                    <input type="text" value={settingsForm.header_title || ''} onChange={e => setSettingsForm({...settingsForm, header_title: e.target.value})} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm" />
+                  </div>
+                  {/* 📌 เพิ่มช่องกรอกแก้ไขคำอธิบายใต้หัวข้อหลักใน Modal */}
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">คำอธิบายใต้หัวข้อหลัก</label>
+                    <textarea rows="3" value={settingsForm.header_subtitle || ''} onChange={e => setSettingsForm({...settingsForm, header_subtitle: e.target.value})} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm" placeholder="พิมพ์คำอธิบาย..." />
+                  </div>
+                </>
               )}
-              {/* 📌 เพิ่ม Modal สำหรับแก้แบนเนอร์ข่าวล่าสุด */}
               {settingsModalType === 'latest_banner' && (
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">ชื่อแบนเนอร์ข่าวล่าสุด</label>

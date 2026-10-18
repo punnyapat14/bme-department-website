@@ -43,7 +43,7 @@ const LightHolographicBeams = () => (
 );
 
 // ==========================================
-// 📌 ปุ่มแก้ไข (Edit / Delete) มาตรฐาน (แสดงตลอดเวลา ไม่ซ่อนแล้ว)
+// 📌 ปุ่มแก้ไข (Edit / Delete) มาตรฐาน
 // ==========================================
 const ActionButtons = ({ onEdit, onDelete, positionClass = "top-3 right-3" }) => (
   <div className={`absolute ${positionClass} flex gap-2 z-30`}>
@@ -60,9 +60,15 @@ const ActionButtons = ({ onEdit, onDelete, positionClass = "top-3 right-3" }) =>
   </div>
 );
 
+// 🔘 📌 ปุ่มแก้ไขแบนเนอร์ (สีขาวขอบเทา วางข้างๆ แบนเนอร์)
+const BannerEditBtn = ({ onClick, className = "" }) => (
+  <button type="button" onClick={onClick} className={`flex-shrink-0 z-30 p-2.5 bg-white border border-slate-200 text-slate-500 rounded-xl shadow-sm hover:bg-slate-50 hover:text-purple-600 transition-all active:scale-95 ${className}`}>
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+  </button>
+);
+
 const EMPTY_FORM = { id: '', category: 'lab', sub_category: '', title: '', subtitle: '', detail1: '', detail2: '', detail3: '', detail4: '', sort_order: 1, image_url: '' };
 
-// 📌 ธีมสีสำหรับห้องปฏิบัติการ (Lab)
 const LAB_THEMES = [
   { label: '🟣 สีม่วง (Purple)', gradient: 'from-purple-600 to-indigo-600', badge: 'bg-purple-50 text-purple-700 border-purple-200' },
   { label: '🔴 สีแดงกุหลาบ (Rose)', gradient: 'from-rose-500 to-pink-600', badge: 'bg-rose-50 text-rose-700 border-rose-200' },
@@ -87,6 +93,7 @@ export default function Department() {
 
   const [showModal, setShowModal] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+  const [editBannerField, setEditBannerField] = useState(''); 
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -137,15 +144,12 @@ export default function Department() {
     };
   }, [items]);
 
-  // 📌 ข้อมูลหน่วยงานต้นสังกัด (หากไม่มีใน DB จะใช้ข้อมูลตั้งต้น)
   const affilUni = items.find(i => i.category === 'affiliation' && i.sub_category === 'uni') || { category: 'affiliation', sub_category: 'uni', title: 'มหาวิทยาลัยเทคโนโลยีพระจอมเกล้าพระนครเหนือ', subtitle: 'มหาวิทยาลัย' };
   const affilFac = items.find(i => i.category === 'affiliation' && i.sub_category === 'fac') || { category: 'affiliation', sub_category: 'fac', title: 'คณะวิทยาศาสตร์ประยุกต์', subtitle: 'คณะ' };
   const affilDept = items.find(i => i.category === 'affiliation' && i.sub_category === 'dept') || { category: 'affiliation', sub_category: 'dept', title: 'ภาควิชาฟิสิกส์อุตสาหกรรมและอุปกรณ์การแพทย์', subtitle: 'ภาควิชา' };
 
   const openModal = (category, item = null) => {
-    // 📌 แบ่งกลุ่ม Category ที่อยู่ใน pageInfo
     const pageInfoCategories = ['pageHeader', 'courseDetails', 'philosophy'];
-    
     if (pageInfoCategories.includes(category)) {
       setEditingItem(null);
       setFormData({ ...pageInfo, category: category });
@@ -156,6 +160,18 @@ export default function Department() {
       setEditingItem(null);
       setFormData({ ...EMPTY_FORM, category });
     }
+    setShowModal(true);
+  };
+
+  // 📌 ฟังก์ชันเปิด Modal แก้ไขแบนเนอร์
+  const openBannerModal = (field) => {
+    setEditingItem(null);
+    setEditBannerField(field);
+    setFormData({
+      category: 'banner',
+      title: pageInfo[`${field}_title`] || '',
+      subtitle: pageInfo[`${field}_subtitle`] || ''
+    });
     setShowModal(true);
   };
 
@@ -179,7 +195,6 @@ export default function Department() {
     }
   };
 
-  // 📝 📌 บันทึกข้อมูล
   const handleSave = async (e) => {
     e.preventDefault();
     if (!canManage) return;
@@ -189,7 +204,6 @@ export default function Department() {
       
       const pageInfoCategories = ['pageHeader', 'courseDetails', 'philosophy'];
 
-      // 1. บันทึกข้อมูลส่วนรายละเอียดต่างๆ ของหน้าเว็บ (ตาราง department_page_info)
       if (pageInfoCategories.includes(formData.category)) {
         const payload = {
           id: 1,
@@ -207,37 +221,29 @@ export default function Department() {
           course_format_desc: formData.course_format_desc || '',
           philosophy: formData.philosophy || ''
         };
-        const { data, error } = await supabase
-          .from('department_page_info')
-          .upsert(payload, { onConflict: 'id' })
-          .select();
-
+        const { data, error } = await supabase.from('department_page_info').upsert(payload, { onConflict: 'id' }).select();
         if (error) throw error;
         if (data && data.length > 0) setPageInfo(data[0]);
 
-      // 2. บันทึกรูปภาพสไลด์โชว์
-      } else if (formData.category === 'gallery') {
-        const payload = { 
-          image_url: formData.image_url, 
-          sort_order: Number(formData.sort_order || 1) 
+      } else if (formData.category === 'banner') {
+        const payload = {
+          [`${editBannerField}_title`]: formData.title,
+          [`${editBannerField}_subtitle`]: formData.subtitle
         };
-        
+        const { data, error } = await supabase.from('department_page_info').update(payload).eq('id', 1).select();
+        if (error) throw error;
+        if (data && data.length > 0) setPageInfo(data[0]);
+
+      } else if (formData.category === 'gallery') {
+        const payload = { image_url: formData.image_url, sort_order: Number(formData.sort_order || 1) };
         if (editingItem && editingItem.id) {
-          const { data, error } = await supabase
-            .from('department_gallery')
-            .update(payload)
-            .eq('id', editingItem.id)
-            .select();
+          const { error } = await supabase.from('department_gallery').update(payload).eq('id', editingItem.id);
           if (error) throw error;
-          if (!data || data.length === 0) throw new Error('ไม่มีสิทธิ์แก้ไขข้อมูล (ติด RLS Policy)');
         } else {
-          const { error } = await supabase
-            .from('department_gallery')
-            .insert([payload]);
+          const { error } = await supabase.from('department_gallery').insert([payload]);
           if (error) throw error;
         }
 
-      // 3. บันทึกข้อมูลการ์ดทั่วไป (lab, timeline, group, career, affiliation)
       } else {
         const payload = {
           category: formData.category,
@@ -252,32 +258,23 @@ export default function Department() {
         };
 
         if (editingItem && editingItem.id) {
-          const { data, error } = await supabase
-            .from('department_content')
-            .update(payload)
-            .eq('id', editingItem.id)
-            .select();
+          const { error } = await supabase.from('department_content').update(payload).eq('id', editingItem.id);
           if (error) throw error;
-          if (!data || data.length === 0) throw new Error('ไม่มีสิทธิ์แก้ไขข้อมูล (ติด RLS Policy)');
         } else {
-          const { error } = await supabase
-            .from('department_content')
-            .insert([payload]);
+          const { error } = await supabase.from('department_content').insert([payload]);
           if (error) throw error;
         }
       }
       
       setShowModal(false);
-      await fetchData(); // ดึงข้อมูลที่อัปเดตแล้วมาแสดงใหม่ทันที
+      await fetchData(); 
     } catch (error) {
-      console.error('Save error:', error);
       alert('บันทึกข้อมูลไม่สำเร็จ: ' + (error.message || 'กรุณาตรวจสอบสิทธิ์ในฐานข้อมูล'));
     } finally {
       setSubmitting(false);
     }
   };
 
-  // 🗑️ 📌 ลบข้อมูล
   const handleDelete = async (item, table = 'department_content') => {
     if (!canManage || !window.confirm(`ยืนยันการลบข้อมูลนี้? (ข้อมูลจะถูกลบถาวร)`)) return;
     try {
@@ -289,7 +286,6 @@ export default function Department() {
         setCurrentLabIdx(0);
       }
     } catch (error) {
-      console.error('Delete error:', error);
       alert('ลบข้อมูลไม่สำเร็จ: ' + error.message);
     }
   };
@@ -310,7 +306,6 @@ export default function Department() {
               <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold mb-4 tracking-tight leading-[1.2] text-transparent bg-clip-text bg-gradient-to-r from-slate-900 via-purple-800 to-rose-600 drop-shadow-sm">
                 {pageInfo.header_title || 'เกี่ยวกับสาขาวิชา'}
               </h1>
-              {/* 📌 เปลี่ยนมาใช้การแสดงผลแบบรองรับบรรทัดใหม่ (whitespace-pre-line) แทนการเขียน HTML แบบเก่า */}
               <p className="font-medium text-slate-600 text-lg md:text-xl leading-relaxed mx-auto max-w-2xl whitespace-pre-line">
                 {pageInfo.header_subtitle || 'สาขาวิชาวิศวกรรมชีวการแพทย์\nภาควิชาฟิสิกส์อุตสาหกรรมและอุปกรณ์การแพทย์ คณะวิทยาศาสตร์ประยุกต์\nมหาวิทยาลัยเทคโนโลยีพระจอมเกล้าพระนครเหนือ'}
               </p>
@@ -380,7 +375,7 @@ export default function Department() {
                 <LightHolographicBeams />
                 <div className="absolute left-0 top-20 bottom-20 w-1.5 bg-gradient-to-b from-rose-400 to-purple-500 rounded-r-lg z-10"></div>
                 
-                {canManage && <ActionButtons onEdit={() => openModal('philosophy')} positionClass="top-4 right-20" />}
+                {canManage && <ActionButtons onEdit={() => openModal('philosophy')} positionClass="top-4 right-4" />}
 
                 <div className="flex items-center justify-between mb-8 pl-2 z-10 relative">
                   <div className="flex items-center gap-4">
@@ -389,25 +384,27 @@ export default function Department() {
                     </div>
                     <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight">แนวทางสาขาวิชา</h2>
                   </div>
-                  {/* 📌 ลบปุ่มเพิ่มเป้าหมายออกตาม Requirement */}
                 </div>
 
                 <div className="flex flex-col flex-1 pl-2 z-10 relative">
                   <div className="mb-6 bg-white/70 backdrop-blur-md rounded-[1.5rem] p-6 border border-slate-200/60 shadow-[0_2px_10px_rgba(0,0,0,0.02)] relative group">
                     <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-3">ปรัชญาสาขาวิชา</p>
-                    <p className="text-[17px] sm:text-[18px] font-extrabold text-slate-900 leading-relaxed italic">
+                    <p className="text-[17px] sm:text-[18px] font-extrabold text-slate-900 leading-relaxed italic whitespace-pre-line">
                       "{pageInfo.philosophy || '-'}"
                     </p>
                   </div>
 
                   <div className="bg-white/70 backdrop-blur-md rounded-[1.5rem] p-6 sm:p-8 border border-slate-200/60 shadow-[0_2px_10px_rgba(0,0,0,0.02)] flex-1 relative">
-                    <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-5">วัตถุประสงค์หลัก</p>
+                    <div className="flex justify-between items-center mb-5">
+                      <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest">วัตถุประสงค์หลัก</p>
+                      {canManage && <button onClick={() => openModal('objective')} className="text-[10px] bg-slate-900 text-white px-2 py-1 rounded-md hover:bg-slate-700">+ เพิ่มข้อ</button>}
+                    </div>
                     {loading ? <p className="text-slate-400 text-sm">กำลังโหลด...</p> : (
                       <ul className="space-y-5">
                         {objectiveData.map((obj, idx) => (
                           <li key={obj.id} className="flex items-start gap-4 relative group pr-12 rounded-xl hover:bg-slate-50 p-2 transition-colors -mx-2">
                             <div className="w-6 h-6 rounded-full bg-slate-800 text-white flex items-center justify-center font-bold text-[12px] shrink-0 mt-0.5 shadow-sm">{idx + 1}</div>
-                            <p className="text-[14px] sm:text-[15px] text-slate-700 font-medium leading-relaxed">{obj.detail1}</p>
+                            <p className="text-[14px] sm:text-[15px] text-slate-700 font-medium leading-relaxed whitespace-pre-line">{obj.detail1}</p>
                             {canManage && <ActionButtons onEdit={() => openModal('objective', obj)} onDelete={() => handleDelete(obj)} />}
                           </li>
                         ))}
@@ -419,14 +416,20 @@ export default function Department() {
             </FadeInSection>
           </div>
 
-          {/* 🌟 3. หน่วยงานต้นสังกัด */}
+          {/* 🌟 3. หน่วยงานต้นสังกัด (มีปุ่มแก้ Banner แล้ว) */}
           <section>
             <FadeInSection delay="0.2s">
               <div className={sectionWrapperGlass}>
-                <div className="mb-10 max-w-4xl mx-auto"><SectionBanner text="หน่วยงานต้นสังกัด" variant="website" /></div>
+                {/* 📌 แบนเนอร์พร้อมปุ่มแก้ไข */}
+                <div className="mb-10 flex items-start gap-3 w-full justify-center">
+                  <div className="flex flex-col items-center">
+                    <SectionBanner text={pageInfo.banner_affiliation_title || "หน่วยงานต้นสังกัด"} variant="website" />
+                    {pageInfo.banner_affiliation_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageInfo.banner_affiliation_subtitle}</p>}
+                  </div>
+                  {canManage && <BannerEditBtn onClick={() => openBannerModal('banner_affiliation')} className="mt-2 md:mt-4" />}
+                </div>
+
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  
-                  {/* การ์ดมหาวิทยาลัย */}
                   <div className={`p-8 md:p-10 flex flex-col items-center text-center h-full ${bentoGlass} group`}>
                     <LightHolographicBeams />
                     {canManage && <ActionButtons onEdit={() => openModal('affiliation', affilUni)} positionClass="top-4 right-4" />}
@@ -434,8 +437,6 @@ export default function Department() {
                     <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-2 z-10">{affilUni.subtitle}</p>
                     <p className="text-[17px] font-extrabold text-slate-900 leading-snug mb-2 z-10 whitespace-pre-line">{affilUni.title}</p>
                   </div>
-                  
-                  {/* การ์ดคณะ */}
                   <div className={`p-8 md:p-10 flex flex-col items-center text-center h-full ${bentoGlass} group`}>
                     <LightHolographicBeams />
                     {canManage && <ActionButtons onEdit={() => openModal('affiliation', affilFac)} positionClass="top-4 right-4" />}
@@ -443,8 +444,6 @@ export default function Department() {
                     <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-2 z-10">{affilFac.subtitle}</p>
                     <p className="text-[17px] font-extrabold text-slate-900 leading-snug mb-2 z-10 whitespace-pre-line">{affilFac.title}</p>
                   </div>
-
-                  {/* การ์ดภาควิชา */}
                   <div className={`p-8 md:p-10 flex flex-col items-center text-center h-full ${bentoGlass} group`}>
                     <LightHolographicBeams />
                     {canManage && <ActionButtons onEdit={() => openModal('affiliation', affilDept)} positionClass="top-4 right-4" />}
@@ -452,20 +451,26 @@ export default function Department() {
                     <p className="text-[11px] font-bold text-slate-500 uppercase tracking-widest mb-2 z-10">{affilDept.subtitle}</p>
                     <p className="text-[17px] font-extrabold text-slate-900 leading-snug mb-2 z-10 whitespace-pre-line">{affilDept.title}</p>
                   </div>
-
                 </div>
               </div>
             </FadeInSection>
           </section>
 
-          {/* 🌟 4. ภาพรวมการเรียนการสอน */}
+          {/* 🌟 4. ภาพรวมการเรียนการสอน (มี BannerEditBtn) */}
           <section>
             <FadeInSection delay="0.2s">
               <div className={`p-8 sm:p-10 md:p-16 text-center ${bentoGlass}`}>
                 <LightHolographicBeams />
-                <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-14 z-10 relative max-w-4xl mx-auto">
-                  <div className="flex-1 w-full"><SectionBanner text="ภาพรวมการเรียนการสอน" variant="scholarship" /></div>
-                  {canManage && <button onClick={() => openModal('timeline')} className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold shadow hover:bg-purple-700 shrink-0">+ เพิ่มชั้นปี</button>}
+                
+                <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-14 z-10 relative max-w-4xl mx-auto">
+                  <div className="flex-1 w-full flex justify-center items-start gap-3">
+                    <div className="flex flex-col items-center">
+                      <SectionBanner text={pageInfo.banner_course_title || "ภาพรวมการเรียนการสอน"} variant="scholarship" />
+                      {pageInfo.banner_course_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageInfo.banner_course_subtitle}</p>}
+                    </div>
+                    {canManage && <BannerEditBtn onClick={() => openBannerModal('banner_course')} className="mt-2 md:mt-4" />}
+                  </div>
+                  {canManage && <button onClick={() => openModal('timeline')} className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold shadow hover:bg-purple-700 shrink-0 md:absolute right-0 top-4">+ เพิ่มชั้นปี</button>}
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-8 relative max-w-5xl mx-auto z-10">
@@ -474,8 +479,8 @@ export default function Department() {
                     <div key={item.id} className="flex flex-col items-center text-center relative z-10 group">
                       <div className={`w-16 h-16 text-2xl font-black rounded-3xl flex items-center justify-center mb-6 shadow-sm transition-all duration-300 ${item.detail3 === 'TRUE' ? 'bg-gradient-to-br from-slate-800 to-indigo-900 text-white border border-slate-700' : 'bg-white/80 backdrop-blur-md border-4 border-slate-200 text-slate-800 hover:scale-110'}`}>{item.sub_category}</div>
                       <h3 className="font-extrabold text-[18px] mb-3 text-slate-900">ปีที่ {item.sub_category}: {item.title}</h3>
-                      <p className="text-[14px] text-slate-600 leading-relaxed font-medium mb-6 px-2">{item.detail1}</p>
-                      {item.detail3 === 'TRUE' ? <div className="mt-auto w-full"><p className="text-[12px] font-bold text-white bg-gradient-to-r from-slate-800 to-indigo-900 border border-slate-700 rounded-xl py-2 px-3">🎓 สำเร็จการศึกษา</p></div> : <div className="mt-auto w-full"><p className="text-[12px] font-bold text-slate-700 border border-slate-200/80 bg-white/80 rounded-xl py-2 px-3">ฤดูร้อน: {item.detail2 || 'FALSE'}</p></div>}
+                      <p className="text-[14px] text-slate-600 leading-relaxed font-medium mb-6 px-2 whitespace-pre-line">{item.detail1}</p>
+                      {item.detail3 === 'TRUE' ? <div className="mt-auto w-full"><p className="text-[12px] font-bold text-white bg-gradient-to-r from-slate-800 to-indigo-900 border border-slate-700 rounded-xl py-2 px-3">🎓 สำเร็จการศึกษา</p></div> : <div className="mt-auto w-full"><p className="text-[12px] font-bold text-slate-700 border border-slate-200/80 bg-white/80 rounded-xl py-2 px-3">ฤดูร้อน: {item.detail2 || 'ไม่มี'}</p></div>}
                       {canManage && <ActionButtons onEdit={() => openModal('timeline', item)} onDelete={() => handleDelete(item)} positionClass="-top-4 -right-4" />}
                     </div>
                   ))}
@@ -484,14 +489,21 @@ export default function Department() {
             </FadeInSection>
           </section>
 
-          {/* 🌟 5. การแบ่งกลุ่มสาขาวิชา */}
+          {/* 🌟 5. การแบ่งกลุ่มสาขาวิชา (มี BannerEditBtn) */}
           <section>
             <FadeInSection delay="0.2s">
               <div className={sectionWrapperGlass}>
-                <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-10 max-w-4xl mx-auto">
-                  <div className="flex-1 w-full"><SectionBanner text="การแบ่งกลุ่มสาขาวิชา" variant="calendar" /></div>
-                  {canManage && <button onClick={() => openModal('group')} className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-purple-700 shrink-0">+ เพิ่มกลุ่มสาขา</button>}
+                <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-10 max-w-4xl mx-auto relative">
+                  <div className="flex-1 w-full flex justify-center items-start gap-3">
+                    <div className="flex flex-col items-center">
+                      <SectionBanner text={pageInfo.banner_group_title || "การแบ่งกลุ่มสาขาวิชา"} variant="calendar" />
+                      {pageInfo.banner_group_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageInfo.banner_group_subtitle}</p>}
+                    </div>
+                    {canManage && <BannerEditBtn onClick={() => openBannerModal('banner_group')} className="mt-2 md:mt-4" />}
+                  </div>
+                  {canManage && <button onClick={() => openModal('group')} className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-purple-700 shrink-0 md:absolute right-0 top-4">+ เพิ่มกลุ่มสาขา</button>}
                 </div>
+                
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   {loading ? <p className="col-span-3 text-center text-slate-400">กำลังโหลด...</p> : groupData.map(group => (
                     <div key={group.id} className={`p-8 md:p-10 h-full ${bentoGlass} group`}>
@@ -499,7 +511,7 @@ export default function Department() {
                       <div className="w-14 h-14 bg-slate-100 backdrop-blur-sm text-slate-800 rounded-2xl flex items-center justify-center mb-6 shadow-inner border border-slate-200 z-10 relative"><svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d={group.detail2 || "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"}></path></svg></div>
                       <h3 className="text-[20px] font-extrabold text-slate-900 mb-1 z-10 relative">{group.title}</h3>
                       <p className="text-[12px] font-bold text-slate-500 uppercase tracking-widest mb-4 z-10 relative">{group.subtitle}</p>
-                      <p className="text-[15px] text-slate-600 leading-relaxed font-medium z-10 relative">{group.detail1}</p>
+                      <p className="text-[15px] text-slate-600 leading-relaxed font-medium z-10 relative whitespace-pre-line">{group.detail1}</p>
                       {canManage && <ActionButtons onEdit={() => openModal('group', group)} onDelete={() => handleDelete(group)} />}
                     </div>
                   ))}
@@ -508,13 +520,19 @@ export default function Department() {
             </FadeInSection>
           </section>
 
-          {/* 🌟 6. ห้องปฏิบัติการบริการ */}
+          {/* 🌟 6. ห้องปฏิบัติการบริการ (มี BannerEditBtn) */}
           <section>
             <FadeInSection delay="0.2s">
               <div className={sectionWrapperGlass}>
-                <div className="flex justify-between items-center gap-4 mb-10 max-w-4xl mx-auto">
-                  <div className="flex-1 w-full"><SectionBanner text="ห้องปฏิบัติการบริการ" variant="exam" /></div>
-                  {canManage && <button onClick={() => openModal('gallery')} className="px-4 py-2 bg-purple-600 text-white rounded-xl text-xs font-bold shadow hover:bg-purple-700 shrink-0">+ จัดการรูปสไลด์</button>}
+                <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-10 max-w-4xl mx-auto relative">
+                  <div className="flex-1 w-full flex justify-center items-start gap-3">
+                    <div className="flex flex-col items-center">
+                      <SectionBanner text={pageInfo.banner_lab_title || "ห้องปฏิบัติการบริการ"} variant="exam" />
+                      {pageInfo.banner_lab_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageInfo.banner_lab_subtitle}</p>}
+                    </div>
+                    {canManage && <BannerEditBtn onClick={() => openBannerModal('banner_lab')} className="mt-2 md:mt-4" />}
+                  </div>
+                  {canManage && <button onClick={() => openModal('gallery')} className="px-4 py-2 bg-purple-600 text-white rounded-xl text-xs font-bold shadow hover:bg-purple-700 shrink-0 md:absolute right-0 top-4">+ จัดการรูปสไลด์</button>}
                 </div>
 
                 <div className="relative w-full h-[260px] sm:h-[360px] md:h-[460px] rounded-[2rem] overflow-hidden bg-slate-900 mb-10 shadow-md group">
@@ -541,7 +559,7 @@ export default function Department() {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-5 mb-6 border-b border-slate-100">
                       <div className="flex items-center gap-3">
                         <span className="w-1.5 h-7 bg-gradient-to-b from-purple-600 to-indigo-600 rounded-full"></span>
-                        <div><h3 className="text-xl md:text-2xl font-extrabold text-slate-900">วิทยาเขตกรุงเทพฯ (มจพ. พระนครเหนือ)</h3><p className="text-xs sm:text-sm text-slate-500 font-medium">ห้องปฏิบัติการเฉพาะทางภายในพื้นที่มหาวิทยาลัยเทคโนโลยีพระจอมเกล้าพระนครเหนือ</p></div>
+                        <div><h3 className="text-xl md:text-2xl font-extrabold text-slate-900">วิทยาเขตกรุงเทพฯ (มจพ. พระนครเหนือ)</h3><p className="text-xs sm:text-sm text-slate-500 font-medium">ห้องปฏิบัติการเฉพาะทางภายในพื้นที่มหาวิทยาลัย</p></div>
                       </div>
                       <span className="self-start sm:self-center px-3.5 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200 text-xs font-extrabold shrink-0">{bangkokLabs.length} ห้องปฏิบัติการ</span>
                     </div>
@@ -594,13 +612,19 @@ export default function Department() {
             </FadeInSection>
           </section>
 
-          {/* 🌟 7. โอกาสทางวิชาชีพ */}
+          {/* 🌟 7. โอกาสทางวิชาชีพ (มี BannerEditBtn) */}
           <section>
             <FadeInSection delay="0.2s">
               <div className={sectionWrapperGlass}>
-                <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-10 max-w-4xl mx-auto">
-                  <div className="flex-1 w-full"><SectionBanner text="โอกาสทางวิชาชีพ" variant="website" /></div>
-                  {canManage && <button onClick={() => openModal('career')} className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-purple-700 shrink-0">+ เพิ่มอาชีพ</button>}
+                <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-10 max-w-4xl mx-auto relative">
+                  <div className="flex-1 w-full flex justify-center items-start gap-3">
+                    <div className="flex flex-col items-center">
+                      <SectionBanner text={pageInfo.banner_career_title || "โอกาสทางวิชาชีพ"} variant="website" />
+                      {pageInfo.banner_career_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageInfo.banner_career_subtitle}</p>}
+                    </div>
+                    {canManage && <BannerEditBtn onClick={() => openBannerModal('banner_career')} className="mt-2 md:mt-4" />}
+                  </div>
+                  {canManage && <button onClick={() => openModal('career')} className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-purple-700 shrink-0 md:absolute right-0 top-4">+ เพิ่มอาชีพ</button>}
                 </div>
                 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-5">
@@ -610,17 +634,14 @@ export default function Department() {
                         <span className="text-[11px] font-black text-purple-700 bg-purple-50 border border-purple-200 px-3 py-1 rounded-full mb-3 z-10">
                           อาชีพที่ {career.sub_category || idx + 1}
                         </span>
-                        
                         <div className="my-auto py-2 z-10">
-                          <h3 className="text-[15px] sm:text-[16px] font-extrabold text-slate-900 leading-snug">
+                          <h3 className="text-[15px] sm:text-[16px] font-extrabold text-slate-900 leading-snug whitespace-pre-line">
                             {career.title}
                           </h3>
                         </div>
-                        
-                        <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mt-3 z-10">
+                        <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mt-3 z-10 whitespace-pre-line">
                           {career.subtitle}
                         </p>
-
                         {canManage && <ActionButtons onEdit={() => openModal('career', career)} onDelete={() => handleDelete(career)} positionClass="top-2 right-2" />}
                       </div>
                     </FadeInSection>
@@ -640,12 +661,16 @@ export default function Department() {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowModal(false)} />
             <motion.form onSubmit={handleSave} initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} className="relative z-10 bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[2rem] p-6 shadow-2xl border border-slate-100">
               
-              <h3 className="text-lg font-extrabold text-slate-900 mb-4 pb-3 border-b">
-                {formData.category === 'pageHeader' ? '✏️ แก้ไขข้อมูลส่วนหัวเว็บ' : 
-                 formData.category === 'courseDetails' ? '✏️ แก้ไขข้อมูลรายละเอียดหลักสูตร' :
-                 formData.category === 'philosophy' ? '✏️ แก้ไขข้อมูลปรัชญาสาขาวิชา' :
-                 formData.category === 'affiliation' ? '✏️ แก้ไขข้อมูลหน่วยงานต้นสังกัด' :
-                 (editingItem ? `แก้ไขข้อมูล (${formData.category})` : `เพิ่มข้อมูลใหม่ (${formData.category})`)}
+              <h3 className="text-lg font-extrabold text-slate-900 mb-4 pb-3 border-b flex justify-between items-center">
+                <span>
+                  {formData.category === 'pageHeader' ? '✏️ แก้ไขข้อมูลส่วนหัวเว็บ' : 
+                   formData.category === 'banner' ? '✏️ แก้ไขแบรนด์เนอร์' :
+                   formData.category === 'courseDetails' ? '✏️ แก้ไขข้อมูลรายละเอียดหลักสูตร' :
+                   formData.category === 'philosophy' ? '✏️ แก้ไขข้อมูลปรัชญาสาขาวิชา' :
+                   formData.category === 'affiliation' ? '✏️ แก้ไขข้อมูลหน่วยงานต้นสังกัด' :
+                   (editingItem ? `แก้ไขข้อมูล (${formData.category})` : `เพิ่มข้อมูลใหม่ (${formData.category})`)}
+                </span>
+                <button type="button" onClick={() => setShowModal(false)} className="text-slate-400 hover:bg-slate-100 w-8 h-8 rounded-full font-bold transition-colors">✕</button>
               </h3>
               
               <div className="space-y-4">
@@ -653,8 +678,16 @@ export default function Department() {
                 {/* 📌 1. ฟอร์มสำหรับ หัวเว็บ */}
                 {formData.category === 'pageHeader' && (
                   <>
-                    <div><label className="text-[11px] font-bold">หัวข้อหน้าเว็บ</label><input className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.header_title || ''} onChange={e => setFormData({...formData, header_title: e.target.value})} /></div>
-                    <div><label className="text-[11px] font-bold">คำอธิบายใต้หัวข้อ (กด Enter เพื่อขึ้นบรรทัดใหม่ได้เลย)</label><textarea rows="4" className="w-full mt-1 p-2 border rounded-xl text-sm whitespace-pre-line" value={formData.header_subtitle || ''} onChange={e => setFormData({...formData, header_subtitle: e.target.value})} /></div>
+                    <div><label className="text-[11px] font-bold">ชื่อหัวเว็บ</label><input required className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.header_title || ''} onChange={e => setFormData({...formData, header_title: e.target.value})} /></div>
+                    <div><label className="text-[11px] font-bold">คำอธิบายหน้าเว็บ</label><textarea rows="4" className="w-full mt-1 p-3 border rounded-xl text-sm whitespace-pre-line" value={formData.header_subtitle || ''} onChange={e => setFormData({...formData, header_subtitle: e.target.value})} /></div>
+                  </>
+                )}
+
+                {/* 📌 1.5 ฟอร์มสำหรับ แบนเนอร์ */}
+                {formData.category === 'banner' && (
+                  <>
+                    <div><label className="text-[11px] font-bold">ชื่อแบรนด์เนอร์</label><input required className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.title || ''} onChange={e => setFormData({...formData, title: e.target.value})} /></div>
+                    <div><label className="text-[11px] font-bold">คำอธิบายแบรนด์เนอร์</label><textarea rows="3" className="w-full mt-1 p-3 border rounded-xl text-sm whitespace-pre-line" value={formData.subtitle || ''} onChange={e => setFormData({...formData, subtitle: e.target.value})} /></div>
                   </>
                 )}
 
@@ -685,28 +718,28 @@ export default function Department() {
                 {/* 📌 3. ฟอร์มสำหรับ ปรัชญาสาขาวิชา */}
                 {formData.category === 'philosophy' && (
                   <>
-                    <div><label className="text-[11px] font-bold">ปรัชญาสาขาวิชา</label><textarea rows="5" required className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.philosophy || ''} onChange={e => setFormData({...formData, philosophy: e.target.value})} /></div>
+                    <div><label className="text-[11px] font-bold">ปรัชญาสาขาวิชา</label><textarea rows="5" required className="w-full mt-1 p-3 border rounded-xl text-sm whitespace-pre-line" value={formData.philosophy || ''} onChange={e => setFormData({...formData, philosophy: e.target.value})} /></div>
                   </>
                 )}
                 
                 {/* 📌 4. ฟอร์มสำหรับ แก้ไขหน่วยงานต้นสังกัด */}
                 {formData.category === 'affiliation' && (
                   <>
-                    <div><label className="text-[11px] font-bold">ป้ายกำกับ (เช่น มหาวิทยาลัย, คณะ, ภาควิชา)</label><input required className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.subtitle || ''} onChange={e => setFormData({...formData, subtitle: e.target.value})} /></div>
-                    <div><label className="text-[11px] font-bold">ชื่อหน่วยงานต้นสังกัด (กด Enter เพื่อขึ้นบรรทัดใหม่ได้)</label><textarea rows="3" required className="w-full mt-1 p-2 border rounded-xl text-sm whitespace-pre-line" value={formData.title || ''} onChange={e => setFormData({...formData, title: e.target.value})} /></div>
+                    <div><label className="text-[11px] font-bold">ป้ายกำกับ (เช่น มหาวิทยาลัย, คณะ, ภาควิชา)</label><input required className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.subtitle || ''} onChange={e => setFormData({...formData, subtitle: e.target.value})} /></div>
+                    <div><label className="text-[11px] font-bold">ชื่อหน่วยงานต้นสังกัด</label><textarea rows="3" required className="w-full mt-1 p-3 border rounded-xl text-sm whitespace-pre-line" value={formData.title || ''} onChange={e => setFormData({...formData, title: e.target.value})} /></div>
                   </>
                 )}
 
                 {/* ส่วนอื่นๆ ของ Modal ที่ไม่ใช่ตารางหลัก */}
                 {formData.category === 'gallery' ? (
                   <div className="border border-slate-200 p-4 rounded-xl bg-slate-50">
-                    <div><label className="text-[11px] font-bold">ลำดับภาพ</label><input required type="number" className="w-full mt-1 p-2 border rounded-xl text-sm mb-3" value={formData.sort_order} onChange={e => setFormData({...formData, sort_order: e.target.value})} /></div>
+                    <div><label className="text-[11px] font-bold">ลำดับภาพ</label><input required type="number" className="w-full mt-1 p-3 border rounded-xl text-sm mb-3" value={formData.sort_order} onChange={e => setFormData({...formData, sort_order: e.target.value})} /></div>
                     <label className="block text-[11px] font-bold text-slate-700 mb-2">อัปโหลดภาพลงสไลด์โชว์ห้อง Lab</label>
                     <input type="file" accept="image/*" onChange={handleImageUpload} disabled={isUploading} className="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100" />
                     {isUploading && <p className="text-sm text-purple-600 mt-2 animate-pulse">กำลังอัปโหลดรูปภาพ...</p>}
                     <div className="mt-3">
                       <label className="text-[11px] font-bold text-slate-600">หรือวางลิงก์รูปภาพ (URL)</label>
-                      <input type="url" value={formData.image_url} onChange={(e) => setFormData({ ...formData, image_url: e.target.value })} placeholder="https://..." className="w-full mt-1 p-2 border rounded-xl text-sm" />
+                      <input type="url" value={formData.image_url} onChange={(e) => setFormData({ ...formData, image_url: e.target.value })} placeholder="https://..." className="w-full mt-1 p-3 border rounded-xl text-sm" />
                     </div>
                     {formData.image_url && (
                       <div className="mt-3 pt-3 border-t border-slate-200">
@@ -716,39 +749,39 @@ export default function Department() {
                     )}
                   </div>
                 ) : (
-                  !['pageHeader', 'courseDetails', 'philosophy', 'affiliation'].includes(formData.category) && (
+                  !['pageHeader', 'courseDetails', 'philosophy', 'affiliation', 'banner'].includes(formData.category) && (
                   <>
-                    <div><label className="text-[11px] font-bold">ลำดับการเรียง (ตัวเลข)</label><input required type="number" className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.sort_order} onChange={e => setFormData({...formData, sort_order: e.target.value})} /></div>
+                    <div><label className="text-[11px] font-bold">ลำดับการเรียง (ตัวเลข)</label><input required type="number" className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.sort_order} onChange={e => setFormData({...formData, sort_order: e.target.value})} /></div>
                     
                     {formData.category === 'objective' && (
                       <>
-                        <div><label className="text-[11px] font-bold">ข้อที่ (ตัวเลข)</label><input required className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.sub_category} onChange={e => setFormData({...formData, sub_category: e.target.value})} /></div>
-                        <div><label className="text-[11px] font-bold">ข้อความวัตถุประสงค์</label><textarea rows="4" className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.detail1} onChange={e => setFormData({...formData, detail1: e.target.value})} /></div>
+                        <div><label className="text-[11px] font-bold">ข้อที่ (ตัวเลข)</label><input required className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.sub_category} onChange={e => setFormData({...formData, sub_category: e.target.value})} /></div>
+                        <div><label className="text-[11px] font-bold">ข้อความวัตถุประสงค์</label><textarea rows="4" className="w-full mt-1 p-3 border rounded-xl text-sm whitespace-pre-line" value={formData.detail1} onChange={e => setFormData({...formData, detail1: e.target.value})} /></div>
                       </>
                     )}
 
                     {formData.category === 'group' && (
                       <>
-                        <div><label className="text-[11px] font-bold">รหัสกลุ่ม (ตัวเลข)</label><input required className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.sub_category} onChange={e => setFormData({...formData, sub_category: e.target.value})} /></div>
-                        <div><label className="text-[11px] font-bold">ชื่อกลุ่ม (ภาษาไทย)</label><input required className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} /></div>
-                        <div><label className="text-[11px] font-bold">ชื่อกลุ่ม (EN)</label><input className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.subtitle} onChange={e => setFormData({...formData, subtitle: e.target.value})} /></div>
-                        <div><label className="text-[11px] font-bold">รายละเอียด</label><textarea rows="3" className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.detail1} onChange={e => setFormData({...formData, detail1: e.target.value})} /></div>
-                        <div><label className="text-[11px] font-bold">SVG Icon Path</label><input className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.detail2} onChange={e => setFormData({...formData, detail2: e.target.value})} /></div>
+                        <div><label className="text-[11px] font-bold">รหัสกลุ่ม (ตัวเลข)</label><input required className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.sub_category} onChange={e => setFormData({...formData, sub_category: e.target.value})} /></div>
+                        <div><label className="text-[11px] font-bold">ชื่อกลุ่ม (ภาษาไทย)</label><input required className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} /></div>
+                        <div><label className="text-[11px] font-bold">ชื่อกลุ่ม (EN)</label><input className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.subtitle} onChange={e => setFormData({...formData, subtitle: e.target.value})} /></div>
+                        <div><label className="text-[11px] font-bold">รายละเอียด</label><textarea rows="3" className="w-full mt-1 p-3 border rounded-xl text-sm whitespace-pre-line" value={formData.detail1} onChange={e => setFormData({...formData, detail1: e.target.value})} /></div>
+                        <div><label className="text-[11px] font-bold">SVG Icon Path</label><input className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.detail2} onChange={e => setFormData({...formData, detail2: e.target.value})} /></div>
                       </>
                     )}
 
                     {formData.category === 'lab' && (
                       <>
-                        <div><label className="text-[11px] font-bold">วิทยาเขต</label><select required className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.sub_category} onChange={e => setFormData({...formData, sub_category: e.target.value})}><option value="bangkok">กรุงเทพฯ</option><option value="rayong">ระยอง</option></select></div>
-                        <div><label className="text-[11px] font-bold">ชื่อห้องปฏิบัติการ</label><input required className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} /></div>
-                        <div><label className="text-[11px] font-bold">ป้าย (ชั้น... อาคาร...)</label><input className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.subtitle} onChange={e => setFormData({...formData, subtitle: e.target.value})} /></div>
-                        <div><label className="text-[11px] font-bold">สถานที่เต็มใต้ชื่อ</label><input className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.detail2} onChange={e => setFormData({...formData, detail2: e.target.value})} /></div>
+                        <div><label className="text-[11px] font-bold">วิทยาเขต</label><select required className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.sub_category} onChange={e => setFormData({...formData, sub_category: e.target.value})}><option value="bangkok">กรุงเทพฯ</option><option value="rayong">ระยอง</option></select></div>
+                        <div><label className="text-[11px] font-bold">ชื่อห้องปฏิบัติการ</label><input required className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} /></div>
+                        <div><label className="text-[11px] font-bold">ป้าย (ชั้น... อาคาร...)</label><input className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.subtitle} onChange={e => setFormData({...formData, subtitle: e.target.value})} /></div>
+                        <div><label className="text-[11px] font-bold">สถานที่เต็มใต้ชื่อ</label><input className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.detail2} onChange={e => setFormData({...formData, detail2: e.target.value})} /></div>
                         
                         <div>
                           <label className="text-[11px] font-bold">ธีมสีของการ์ด (Color Theme)</label>
                           <select 
                             required 
-                            className="w-full mt-1 p-2 border rounded-xl text-sm bg-white" 
+                            className="w-full mt-1 p-3 border rounded-xl text-sm bg-white" 
                             value={formData.detail3 || 'from-purple-600 to-indigo-600'} 
                             onChange={e => {
                               const selectedTheme = LAB_THEMES.find(t => t.gradient === e.target.value) || LAB_THEMES[0];
@@ -770,11 +803,11 @@ export default function Department() {
 
                     {formData.category === 'timeline' && (
                       <>
-                        <div><label className="text-[11px] font-bold">ชั้นปี (ตัวเลข)</label><input required type="number" className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.sub_category} onChange={e => setFormData({...formData, sub_category: e.target.value})} /></div>
-                        <div><label className="text-[11px] font-bold">หัวข้อ (เช่น ปูพื้นฐาน)</label><input required className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} /></div>
-                        <div><label className="text-[11px] font-bold">รายละเอียด</label><textarea className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.detail1} onChange={e => setFormData({...formData, detail1: e.target.value})} /></div>
-                        <div><label className="text-[11px] font-bold">กิจกรรมฤดูร้อน (ถ้ามี)</label><input className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.detail2} onChange={e => setFormData({...formData, detail2: e.target.value})} /></div>
-                        <div><label className="text-[11px] font-bold">สำเร็จการศึกษา (TRUE/FALSE)</label><select className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.detail3} onChange={e => setFormData({...formData, detail3: e.target.value})}><option value="FALSE">ไม่ใช่ (FALSE)</option><option value="TRUE">ใช่ (TRUE)</option></select></div>
+                        <div><label className="text-[11px] font-bold">ชั้นปี (ตัวเลข)</label><input required type="number" className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.sub_category} onChange={e => setFormData({...formData, sub_category: e.target.value})} /></div>
+                        <div><label className="text-[11px] font-bold">หัวข้อ (เช่น ปูพื้นฐาน)</label><input required className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} /></div>
+                        <div><label className="text-[11px] font-bold">รายละเอียด</label><textarea rows="3" className="w-full mt-1 p-3 border rounded-xl text-sm whitespace-pre-line" value={formData.detail1} onChange={e => setFormData({...formData, detail1: e.target.value})} /></div>
+                        <div><label className="text-[11px] font-bold">กิจกรรมฤดูร้อน (ถ้ามี)</label><input className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.detail2} onChange={e => setFormData({...formData, detail2: e.target.value})} /></div>
+                        <div><label className="text-[11px] font-bold">สำเร็จการศึกษา (TRUE/FALSE)</label><select className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.detail3} onChange={e => setFormData({...formData, detail3: e.target.value})}><option value="FALSE">ไม่ใช่ (FALSE)</option><option value="TRUE">ใช่ (TRUE)</option></select></div>
                       </>
                     )}
 
@@ -782,15 +815,15 @@ export default function Department() {
                       <>
                         <div>
                           <label className="text-[11px] font-bold">ป้ายลำดับที่ (เช่น 1, 2, 3...)</label>
-                          <input required type="number" className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.sub_category || ''} onChange={e => setFormData({...formData, sub_category: e.target.value})} />
+                          <input required type="number" className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.sub_category || ''} onChange={e => setFormData({...formData, sub_category: e.target.value})} />
                         </div>
                         <div>
                           <label className="text-[11px] font-bold">ชื่ออาชีพ (ภาษาไทย)</label>
-                          <input required className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.title || ''} onChange={e => setFormData({...formData, title: e.target.value})} />
+                          <textarea rows="2" required className="w-full mt-1 p-3 border rounded-xl text-sm whitespace-pre-line" value={formData.title || ''} onChange={e => setFormData({...formData, title: e.target.value})} />
                         </div>
                         <div>
                           <label className="text-[11px] font-bold">ชื่ออาชีพ (ภาษาอังกฤษ)</label>
-                          <input className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.subtitle || ''} onChange={e => setFormData({...formData, subtitle: e.target.value})} />
+                          <textarea rows="2" className="w-full mt-1 p-3 border rounded-xl text-sm whitespace-pre-line" value={formData.subtitle || ''} onChange={e => setFormData({...formData, subtitle: e.target.value})} />
                         </div>
                       </>
                     )}
@@ -798,8 +831,8 @@ export default function Department() {
                 ))}
               </div>
               <div className="flex justify-end gap-2 mt-5 pt-4 border-t border-slate-100">
-                <button type="button" onClick={() => setShowModal(false)} disabled={isUploading || submitting} className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">ยกเลิก</button>
-                <button type="submit" disabled={isUploading || submitting} className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50">
+                <button type="button" onClick={() => setShowModal(false)} disabled={isUploading || submitting} className="px-6 py-2.5 rounded-full text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">ยกเลิก</button>
+                <button type="submit" disabled={isUploading || submitting} className="px-8 py-2.5 rounded-full text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 shadow-md">
                   {submitting || isUploading ? 'กำลังดำเนินการ...' : 'บันทึกข้อมูล'}
                 </button>
               </div>

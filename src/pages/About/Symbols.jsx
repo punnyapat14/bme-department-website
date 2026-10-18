@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AuroraBackground, SectionBanner } from '../../components/ThemeElements';
 import { useAuth } from '../../contexts/AuthContext';
-import { supabase } from '../../supabaseClient'; 
+import { supabase } from "../../supabaseClient";
 
 // 📌 รูปสัญลักษณ์ (สำหรับเป็น Fallback)
 import imgKmutnbSeal from '../../assets/Symbol/KMUTNB_Logo.png';
+import imgAppliedScience from '../../assets/Symbol/AppliedScience_Logo.png';
 
 const bentoGlass = 'rounded-[2.5rem] bg-white/85 backdrop-blur-2xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] border border-slate-50 relative overflow-hidden';
 const EMPTY_FORM = { id: '', category: 'university', sub_category: 'symbol', title: '', subtitle: '', detail1: '', detail2: '', detail3: '', detail4: '', sort_order: 1 };
@@ -34,7 +35,6 @@ const parseImageUrl = (url, fallback = null) => {
 
 // ==========================================
 // 📌 ปุ่มแก้ไข (Edit / Delete) 
-// เอา Hover ออก เพื่อให้แอดมินมองเห็นปุ่มตลอดเวลา ป้องกันปุ่มหาย
 // ==========================================
 const ActionButtons = ({ onEdit, onDelete, positionClass = "top-3 right-3" }) => (
   <div className={`absolute ${positionClass} flex gap-2 z-20`}>
@@ -47,6 +47,13 @@ const ActionButtons = ({ onEdit, onDelete, positionClass = "top-3 right-3" }) =>
       </button>
     )}
   </div>
+);
+
+// 🔘 📌 ปุ่มแก้ไขแบนเนอร์ (สีขาวขอบเทา วางข้างๆ แบนเนอร์)
+const BannerEditBtn = ({ onClick, className = "" }) => (
+  <button type="button" onClick={onClick} className={`flex-shrink-0 z-30 p-2.5 bg-white border border-slate-200 text-slate-500 rounded-xl shadow-sm hover:bg-slate-50 hover:text-purple-600 transition-all active:scale-95 ${className}`}>
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+  </button>
 );
 
 // ==========================================
@@ -193,6 +200,8 @@ export default function Symbols() {
   const [loading, setLoading] = useState(true);
 
   const [showModal, setShowModal] = useState(false);
+  const [modalType, setModalType] = useState('card');
+  const [editBannerField, setEditBannerField] = useState(''); // 📌 ระบุว่ากำลังแก้แบนเนอร์อันไหน
   const [editingItem, setEditingItem] = useState(null);
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
@@ -234,23 +243,14 @@ export default function Symbols() {
   };
 
   const openModal = (categoryOrItem) => {
+    setModalType('card');
     setUploadFile(null);
     setBgUploadFile(null);
 
     if (categoryOrItem === 'pageHeader') {
+      setModalType('pageHeader');
       setEditingItem(null);
       setFormData({ ...pageInfo, category: 'pageHeader' });
-    } else if (categoryOrItem === 'editBanners') {
-      // 📌 แยกหมวดแก้ไขแบนเนอร์ออกมาโดยเฉพาะ
-      setEditingItem(null);
-      setFormData({ 
-        ...pageInfo, 
-        category: 'editBanners',
-        sec_uni_title: pageInfo.sec_uni_title || 'สัญลักษณ์ระดับมหาวิทยาลัย',
-        sec_fac_title: pageInfo.sec_fac_title || 'สัญลักษณ์ระดับคณะ',
-        sec_dept_title: pageInfo.sec_dept_title || 'สัญลักษณ์ระดับภาควิชา',
-        sec_bme_title: pageInfo.sec_bme_title || 'สัญลักษณ์ระดับสาขาวิชา'
-      });
     } else if (categoryOrItem && typeof categoryOrItem === 'object') {
       setEditingItem(categoryOrItem);
       setFormData(categoryOrItem);
@@ -258,6 +258,17 @@ export default function Symbols() {
       setEditingItem(null);
       setFormData({ ...EMPTY_FORM, category: categoryOrItem });
     }
+    setShowModal(true);
+  };
+
+  // 📌 ฟังก์ชันเปิด Modal แก้ไขแบนเนอร์แยกอิสระ
+  const openBannerModal = (field) => {
+    setModalType('banner');
+    setEditBannerField(field); // e.g., 'sec_uni'
+    setFormData({
+      title: pageInfo[`${field}_title`] || '',
+      subtitle: pageInfo[`${field}_subtitle`] || ''
+    });
     setShowModal(true);
   };
 
@@ -277,18 +288,24 @@ export default function Symbols() {
     try {
       setSubmitting(true);
       
-      // 📌 บันทึกข้อมูลส่วนหัวเว็บ หรือ ข้อมูลชื่อแบนเนอร์
-      if (formData.category === 'pageHeader' || formData.category === 'editBanners') {
+      // 📌 บันทึกข้อมูลส่วนหัวเว็บ 
+      if (modalType === 'pageHeader') {
         const payload = {
           id: 1,
           header_title: formData.header_title || pageInfo.header_title,
           header_subtitle: formData.header_subtitle || pageInfo.header_subtitle,
-          sec_uni_title: formData.sec_uni_title || pageInfo.sec_uni_title,
-          sec_fac_title: formData.sec_fac_title || pageInfo.sec_fac_title,
-          sec_dept_title: formData.sec_dept_title || pageInfo.sec_dept_title,
-          sec_bme_title: formData.sec_bme_title || pageInfo.sec_bme_title,
         };
-        
+        const { data, error } = await supabase.from('symbols_page_info').upsert(payload, { onConflict: 'id' }).select();
+        if (error) throw error;
+        if (data && data.length > 0) setPageInfo(data[0]);
+      } 
+      // 📌 บันทึกข้อมูลแบนเนอร์ 
+      else if (modalType === 'banner') {
+        const payload = {
+          id: 1,
+          [`${editBannerField}_title`]: formData.title,
+          [`${editBannerField}_subtitle`]: formData.subtitle
+        };
         const { data, error } = await supabase.from('symbols_page_info').upsert(payload, { onConflict: 'id' }).select();
         if (error) throw error;
         if (data && data.length > 0) setPageInfo(data[0]);
@@ -365,10 +382,10 @@ export default function Symbols() {
   });
 
   const sections = [
-    { key: 'university', title: pageInfo.sec_uni_title || 'สัญลักษณ์ระดับมหาวิทยาลัย', banner: 'website' },
-    { key: 'faculty', title: pageInfo.sec_fac_title || 'สัญลักษณ์ระดับคณะ', banner: 'calendar' },
-    { key: 'department', title: pageInfo.sec_dept_title || 'สัญลักษณ์ระดับภาควิชา', banner: 'exam' },
-    { key: 'bme', title: pageInfo.sec_bme_title || 'สัญลักษณ์ระดับสาขาวิชา', banner: 'scholarship' }
+    { key: 'university', field: 'sec_uni', title: pageInfo.sec_uni_title || 'สัญลักษณ์ระดับมหาวิทยาลัย', subtitle: pageInfo.sec_uni_subtitle, banner: 'website' },
+    { key: 'faculty', field: 'sec_fac', title: pageInfo.sec_fac_title || 'สัญลักษณ์ระดับคณะ', subtitle: pageInfo.sec_fac_subtitle, banner: 'calendar' },
+    { key: 'department', field: 'sec_dept', title: pageInfo.sec_dept_title || 'สัญลักษณ์ระดับภาควิชา', subtitle: pageInfo.sec_dept_subtitle, banner: 'exam' },
+    { key: 'bme', field: 'sec_bme', title: pageInfo.sec_bme_title || 'สัญลักษณ์ระดับสาขาวิชา', subtitle: pageInfo.sec_bme_subtitle, banner: 'scholarship' }
   ];
 
   return (
@@ -396,22 +413,19 @@ export default function Symbols() {
             return (
               <div key={sec.key} className={`p-6 md:p-10 mb-12 ${bentoGlass}`}>
                 
-                {/* 📌 ส่วนหัวแต่ละ Section */}
-                <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-8">
-                  <div className="flex-1 w-full flex items-center gap-2">
-                    <div className="flex-1"><SectionBanner text={sec.title} variant={sec.banner} /></div>
-                    
-                    {/* 📌 ปุ่มแก้ชื่อแบนเนอร์ (ติดกับแบนเนอร์) */}
-                    {canManage && (
-                      <button onClick={() => openModal('editBanners')} title="แก้ไขข้อความแบนเนอร์" className="p-2.5 bg-slate-100/80 text-slate-500 rounded-xl hover:bg-purple-100 hover:text-purple-600 transition shadow-sm border border-slate-200">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-                      </button>
-                    )}
+                {/* 📌 ส่วนหัวแต่ละ Section (แบนเนอร์และปุ่ม) */}
+                <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-10">
+                  <div className="flex-1 w-full flex justify-center items-start gap-3">
+                    <div className="flex flex-col items-center">
+                      <SectionBanner text={sec.title} variant={sec.banner} />
+                      {sec.subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{sec.subtitle}</p>}
+                    </div>
+                    {canManage && <BannerEditBtn onClick={() => openBannerModal(sec.field)} className="mt-2 md:mt-4" />}
                   </div>
                   
                   {/* 📌 ปุ่มเพิ่มการ์ด */}
                   {canManage && (
-                    <button onClick={() => openModal(sec.key)} className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold shadow hover:bg-purple-700 shrink-0">
+                    <button onClick={() => openModal(sec.key)} className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold shadow hover:bg-purple-700 shrink-0 md:absolute right-6 top-6">
                       + เพิ่มข้อมูล ({sec.title})
                     </button>
                   )}
@@ -441,8 +455,8 @@ export default function Symbols() {
             <motion.form onSubmit={handleSave} initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} className="relative z-10 bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[2rem] p-6 md:p-8 shadow-2xl border border-slate-100">
               <div className="flex justify-between items-center border-b border-slate-100 pb-4 mb-4">
                 <h3 className="text-xl font-extrabold text-slate-900">
-                  {formData.category === 'pageHeader' ? '✏️ แก้ไขข้อมูลส่วนหัวเว็บ' : 
-                   formData.category === 'editBanners' ? '✏️ แก้ไขข้อความในแบนเนอร์' :
+                  {modalType === 'pageHeader' ? '✏️ แก้ไขข้อมูลส่วนหัวเว็บ' : 
+                   modalType === 'banner' ? '✏️ แก้ไขแบนเนอร์' :
                    (editingItem ? 'แก้ไขข้อมูลการ์ด' : 'เพิ่มข้อมูลการ์ดใหม่')}
                 </h3>
                 <button type="button" onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-700 font-bold text-xl">✕</button>
@@ -451,38 +465,30 @@ export default function Symbols() {
               <div className="space-y-4">
                 
                 {/* 📌 ฟอร์มสำหรับ หัวเว็บ */}
-                {formData.category === 'pageHeader' ? (
+                {modalType === 'pageHeader' ? (
                   <>
                     <div>
                       <label className="text-[11px] font-bold">หัวข้อหน้าเว็บ</label>
-                      <input className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.header_title || ''} onChange={e => setFormData({...formData, header_title: e.target.value})} />
+                      <input className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.header_title || ''} onChange={e => setFormData({...formData, header_title: e.target.value})} />
                     </div>
                     <div>
                       <label className="text-[11px] font-bold">คำอธิบายใต้หัวข้อ (กด Enter เพื่อเว้นบรรทัดได้)</label>
-                      <textarea rows="3" className="w-full mt-1 p-2 border rounded-xl text-sm whitespace-pre-line" value={formData.header_subtitle || ''} onChange={e => setFormData({...formData, header_subtitle: e.target.value})} />
+                      <textarea rows="3" className="w-full mt-1 p-3 border rounded-xl text-sm whitespace-pre-line" value={formData.header_subtitle || ''} onChange={e => setFormData({...formData, header_subtitle: e.target.value})} />
                     </div>
                   </>
                 ) : 
-                /* 📌 ฟอร์มสำหรับ แก้ไขแบนเนอร์โดยเฉพาะ */
-                formData.category === 'editBanners' ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                /* 📌 ฟอร์มสำหรับ แก้ไขแบนเนอร์ */
+                modalType === 'banner' ? (
+                  <>
                     <div>
-                      <label className="text-[11px] font-bold text-slate-500">แบนเนอร์ (มหาวิทยาลัย)</label>
-                      <input className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.sec_uni_title || ''} onChange={e => setFormData({...formData, sec_uni_title: e.target.value})} />
+                      <label className="text-[11px] font-bold text-slate-600 mb-1">ชื่อแบรนด์เนอร์</label>
+                      <input type="text" value={formData.title || ''} onChange={(e) => setFormData({...formData, title: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 text-sm" />
                     </div>
                     <div>
-                      <label className="text-[11px] font-bold text-slate-500">แบนเนอร์ (คณะ)</label>
-                      <input className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.sec_fac_title || ''} onChange={e => setFormData({...formData, sec_fac_title: e.target.value})} />
+                      <label className="text-[11px] font-bold text-slate-600 mb-1">คำอธิบายแบรนด์เนอร์ (กด Enter ขึ้นบรรทัดใหม่ได้ - เว้นว่างได้)</label>
+                      <textarea rows="3" value={formData.subtitle || ''} onChange={(e) => setFormData({...formData, subtitle: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 text-sm whitespace-pre-line"></textarea>
                     </div>
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-500">แบนเนอร์ (ภาควิชา)</label>
-                      <input className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.sec_dept_title || ''} onChange={e => setFormData({...formData, sec_dept_title: e.target.value})} />
-                    </div>
-                    <div>
-                      <label className="text-[11px] font-bold text-slate-500">แบนเนอร์ (สาขาวิชา)</label>
-                      <input className="w-full mt-1 p-2 border rounded-xl text-sm" value={formData.sec_bme_title || ''} onChange={e => setFormData({...formData, sec_bme_title: e.target.value})} />
-                    </div>
-                  </div>
+                  </>
                 ) : (
                 <>
                   <div className="grid grid-cols-2 gap-4">
@@ -512,42 +518,54 @@ export default function Symbols() {
 
                   {formData.sub_category === 'symbol' && (
                     <>
-                      <div><label className="text-xs font-bold text-slate-600">ชื่อตรา (Title)</label><input required className="w-full mt-1 p-2 border rounded-xl" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} /></div>
-                      <div><label className="text-xs font-bold text-slate-600">ป้ายกำกับสั้นๆ (Tag)</label><input className="w-full mt-1 p-2 border rounded-xl" value={formData.subtitle} onChange={e => setFormData({...formData, subtitle: e.target.value})} /></div>
-                      <div><label className="text-xs font-bold text-slate-600">คำอธิบาย (Description)</label><textarea className="w-full mt-1 p-2 border rounded-xl" value={formData.detail1} onChange={e => setFormData({...formData, detail1: e.target.value})} /></div>
-                      <div><label className="text-xs font-bold text-slate-600">รหัสสีของแถบ (HEX) เช่น #AC3520</label><input className="w-full mt-1 p-2 border rounded-xl" value={formData.detail2} onChange={e => setFormData({...formData, detail2: e.target.value})} /></div>
+                      <div><label className="text-xs font-bold text-slate-600">ชื่อตรา (Title)</label><input required className="w-full mt-1 p-3 border rounded-xl" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} /></div>
+                      <div><label className="text-xs font-bold text-slate-600">ป้ายกำกับสั้นๆ (Tag)</label><input className="w-full mt-1 p-3 border rounded-xl" value={formData.subtitle} onChange={e => setFormData({...formData, subtitle: e.target.value})} /></div>
+                      <div><label className="text-xs font-bold text-slate-600">คำอธิบาย (Description)</label><textarea className="w-full mt-1 p-3 border rounded-xl" value={formData.detail1} onChange={e => setFormData({...formData, detail1: e.target.value})} /></div>
+                      <div><label className="text-xs font-bold text-slate-600">รหัสสีของแถบ (HEX) เช่น #AC3520</label><input className="w-full mt-1 p-3 border rounded-xl" value={formData.detail2} onChange={e => setFormData({...formData, detail2: e.target.value})} /></div>
                       
                       <div className="p-4 bg-purple-50 rounded-xl border border-purple-100">
-                        <label className="text-xs font-bold text-purple-900 block mb-2">อัปโหลดรูปภาพโลโก้ใหม่</label>
+                        <label className="text-xs font-bold text-purple-900 flex items-center gap-1 mb-2">
+                          อัปโหลดรูปภาพโลโก้ใหม่ <span className="text-amber-500 bg-white px-2 py-0.5 rounded shadow-sm border font-medium text-[10px]">💡 แนะนำ 1:1 โปร่งใส (เช่น 400x400 px)</span>
+                        </label>
                         <input type="file" accept="image/*" className="w-full text-xs cursor-pointer file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-purple-600 file:text-white hover:file:bg-purple-700" onChange={e => setUploadFile(e.target.files[0])} />
                       </div>
                       <div>
                         <label className="text-xs font-bold text-slate-600">หรือระบุชื่อไฟล์ (เช่น bme_Logo.png) / URL โดยตรง</label>
-                        <input className="w-full mt-1 p-2 border rounded-xl text-xs" value={formData.detail3} onChange={e => setFormData({...formData, detail3: e.target.value})} placeholder="bme_Logo.png หรือ https://..." />
+                        <input className="w-full mt-1 p-3 border rounded-xl text-xs" value={formData.detail3} onChange={e => setFormData({...formData, detail3: e.target.value})} placeholder="bme_Logo.png หรือ https://..." />
                       </div>
                     </>
                   )}
 
                   {formData.sub_category === 'color' && (
                     <>
-                      <div><label className="text-xs font-bold text-slate-600">หัวข้อ (เช่น สีประจำมหาวิทยาลัย)</label><input required className="w-full mt-1 p-2 border rounded-xl" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} /></div>
-                      <div><label className="text-xs font-bold text-slate-600">ชื่อสี (เช่น สีแดงหมากสุก)</label><input required className="w-full mt-1 p-2 border rounded-xl" value={formData.detail1} onChange={e => setFormData({...formData, detail1: e.target.value})} /></div>
-                      <div><label className="text-xs font-bold text-slate-600">HEX Code (เช่น #AC3520)</label><input required className="w-full mt-1 p-2 border rounded-xl" value={formData.detail2} onChange={e => setFormData({...formData, detail2: e.target.value})} /></div>
-                      <div><label className="text-xs font-bold text-slate-600">RGB (เช่น 172, 53, 32)</label><input className="w-full mt-1 p-2 border rounded-xl" value={formData.detail3} onChange={e => setFormData({...formData, detail3: e.target.value})} /></div>
+                      <div><label className="text-xs font-bold text-slate-600">หัวข้อ (เช่น สีประจำมหาวิทยาลัย)</label><input required className="w-full mt-1 p-3 border rounded-xl" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} /></div>
+                      <div><label className="text-xs font-bold text-slate-600">ชื่อสี (เช่น สีแดงหมากสุก)</label><input required className="w-full mt-1 p-3 border rounded-xl" value={formData.detail1} onChange={e => setFormData({...formData, detail1: e.target.value})} /></div>
+                      <div><label className="text-xs font-bold text-slate-600">HEX Code (เช่น #AC3520)</label><input required className="w-full mt-1 p-3 border rounded-xl" value={formData.detail2} onChange={e => setFormData({...formData, detail2: e.target.value})} /></div>
+                      <div><label className="text-xs font-bold text-slate-600">RGB (เช่น 172, 53, 32)</label><input className="w-full mt-1 p-3 border rounded-xl" value={formData.detail3} onChange={e => setFormData({...formData, detail3: e.target.value})} /></div>
                     </>
                   )}
 
                   {formData.sub_category === 'fact' && (
                     <>
-                      <div><label className="text-xs font-bold text-slate-600">หัวข้อ (เช่น วันสถาปนา)</label><input required className="w-full mt-1 p-2 border rounded-xl" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} /></div>
-                      <div><label className="text-xs font-bold text-slate-600">ข้อความ/วันที่ (เช่น 19 กุมภาพันธ์...)</label><input required className="w-full mt-1 p-2 border rounded-xl" value={formData.subtitle} onChange={e => setFormData({...formData, subtitle: e.target.value})} /></div>
+                      <div><label className="text-xs font-bold text-slate-600">หัวข้อ (เช่น วันสถาปนา)</label><input required className="w-full mt-1 p-3 border rounded-xl" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} /></div>
+                      <div><label className="text-xs font-bold text-slate-600">ข้อความ/วันที่ (เช่น 19 กุมภาพันธ์...)</label><input required className="w-full mt-1 p-3 border rounded-xl" value={formData.subtitle} onChange={e => setFormData({...formData, subtitle: e.target.value})} /></div>
                       <div className="p-4 bg-slate-50 border rounded-xl space-y-4">
-                        <div><label className="text-xs font-bold text-slate-600 block mb-1">อัปโหลดรูปไอคอน</label><input type="file" accept="image/*" className="text-xs" onChange={e => setUploadFile(e.target.files[0])} /></div>
-                        <div><label className="text-xs font-bold text-slate-600">หรือ ชื่อไฟล์ไอคอน/Emoji</label><input className="w-full mt-1 p-2 border rounded-xl bg-white" value={formData.detail1} onChange={e => setFormData({...formData, detail1: e.target.value})} /></div>
+                        <div>
+                          <label className="text-xs font-bold text-slate-600 flex items-center gap-1 mb-2">
+                            อัปโหลดรูปไอคอน <span className="text-amber-500 bg-white px-2 py-0.5 rounded shadow-sm border font-medium text-[10px]">💡 แนะนำ 1:1 โปร่งใส</span>
+                          </label>
+                          <input type="file" accept="image/*" className="text-xs" onChange={e => setUploadFile(e.target.files[0])} />
+                        </div>
+                        <div><label className="text-xs font-bold text-slate-600">หรือ ชื่อไฟล์ไอคอน/Emoji</label><input className="w-full mt-1 p-3 border rounded-xl bg-white" value={formData.detail1} onChange={e => setFormData({...formData, detail1: e.target.value})} /></div>
                       </div>
                       <div className="p-4 bg-slate-50 border rounded-xl space-y-4">
-                        <div><label className="text-xs font-bold text-slate-600 block mb-1">อัปโหลดรูปพื้นหลัง</label><input type="file" accept="image/*" className="text-xs" onChange={e => setBgUploadFile(e.target.files[0])} /></div>
-                        <div><label className="text-xs font-bold text-slate-600">หรือ ชื่อไฟล์พื้นหลัง/URL</label><input className="w-full mt-1 p-2 border rounded-xl bg-white text-xs" value={formData.detail2} onChange={e => setFormData({...formData, detail2: e.target.value})} /></div>
+                        <div>
+                          <label className="text-xs font-bold text-slate-600 flex items-center gap-1 mb-2">
+                            อัปโหลดรูปพื้นหลัง <span className="text-amber-500 bg-white px-2 py-0.5 rounded shadow-sm border font-medium text-[10px]">💡 แนะนำ 16:9 (เช่น 800x450 px)</span>
+                          </label>
+                          <input type="file" accept="image/*" className="text-xs" onChange={e => setBgUploadFile(e.target.files[0])} />
+                        </div>
+                        <div><label className="text-xs font-bold text-slate-600">หรือ ชื่อไฟล์พื้นหลัง/URL</label><input className="w-full mt-1 p-3 border rounded-xl bg-white text-xs" value={formData.detail2} onChange={e => setFormData({...formData, detail2: e.target.value})} /></div>
                       </div>
                     </>
                   )}
