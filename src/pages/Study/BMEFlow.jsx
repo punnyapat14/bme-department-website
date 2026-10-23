@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion'; 
 import { supabase } from '../../supabaseClient';
-import { AuroraBackground, SectionBanner } from '../../components/ThemeElements';
+import { AuroraBackground, SectionBanner, CloudLoader } from '../../components/ThemeElements';
 
 // 📌 ดึงข้อมูลจาก Context อย่างถูกต้อง
 import { useAuth } from "../../contexts/AuthContext";

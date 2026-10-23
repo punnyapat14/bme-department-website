@@ -3,7 +3,7 @@ import { TransformWrapper, TransformComponent } from 'react-zoom-pan-pinch';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from "../../supabaseClient";
 
-import { AuroraBackground, SectionBanner } from "../../components/ThemeElements";
+import { AuroraBackground, SectionBanner, CloudLoader } from '../../components/ThemeElements';
 import { useAuth } from "../../contexts/AuthContext";
 import bmeFlowImage from "../../assets/bme_flow.png"; 
 

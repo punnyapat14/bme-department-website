@@ -5,7 +5,7 @@ import { supabase } from '../supabaseClient';
 import { useAuth } from '../contexts/AuthContext';
 
 // 📌 นำเข้า Component ธีมหลักของเว็บไซต์
-import { AuroraBackground, SectionBanner } from '../components/ThemeElements';
+import { AuroraBackground, SectionBanner, CloudLoader } from "../components/ThemeElements";
 
 // ==========================================
 // 📌 Component: ระบบ Fade-in เวลาเลื่อนจอ

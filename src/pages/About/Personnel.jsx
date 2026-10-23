@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // 📌 ดึง Component แสงออโรร่าและแบนเนอร์มาจากไฟล์ส่วนกลาง
-import { AuroraBackground, SectionBanner } from '../../components/ThemeElements';
+import { AuroraBackground, SectionBanner, CloudLoader } from '../../components/ThemeElements';
 
 // 📌 ดึงข้อมูลผู้ใช้จาก AuthContext
 import { useAuth } from '../../contexts/AuthContext';
@@ -42,7 +42,7 @@ const FadeInSection = ({ children, delay = "0s", className = "" }) => {
 const ActionButtons = ({ onEdit, onDelete, positionClass = "top-3 right-3" }) => (
   <div className={`absolute ${positionClass} flex gap-2 z-20`}>
     {onEdit && (
-      <button type="button" onClick={onEdit} className="p-1.5 bg-blue-500 text-white rounded-lg shadow-md hover:bg-blue-600 transition-colors">
+      <button type="button" onClick={onEdit} className="p-1.5 bg-[#a2abb3] text-white rounded-lg shadow-md hover:bg-slate-600 transition-colors">
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
       </button>
     )}
@@ -194,9 +194,9 @@ export default function Personnel() {
     const filePath = `personnel-images/${fileName}`; 
 
     try {
-      const { error: uploadError } = await supabase.storage.from('EVENT').upload(filePath, file); // ใช้ EVENT bucket
+      const { error: uploadError } = await supabase.storage.from('Personnel').upload(filePath, file); 
       if (uploadError) throw uploadError;
-      const { data } = supabase.storage.from('EVENT').getPublicUrl(filePath);
+      const { data } = supabase.storage.from('Personnel').getPublicUrl(filePath);
       setFormData({ ...formData, image_url: data.publicUrl });
     } catch (error) {
       alert('อัปโหลดรูปภาพไม่สำเร็จ');

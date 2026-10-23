@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AuroraBackground, SectionBanner } from "../../components/ThemeElements";
-import { useAuth } from "../../contexts/AuthContext";
-import { supabase } from "../../supabaseClient";
+import { AuroraBackground, SectionBanner, CloudLoader } from '../../components/ThemeElements';
+import { useAuth } from '../../contexts/AuthContext';
+import { supabase } from '../../supabaseClient'; 
 
 const FadeInSection = ({ children, delay = "0s", className = "" }) => {
   const [isVisible, setVisible] = useState(false);
@@ -24,7 +24,7 @@ const FadeInSection = ({ children, delay = "0s", className = "" }) => {
 };
 
 // ==========================================
-// 📌 ปุ่มแก้ไข (Edit / Delete) มาตรฐาน (แสดงตลอดเวลา)
+// 📌 ปุ่มแก้ไข (Edit / Delete) มาตรฐาน
 // ==========================================
 const ActionButtons = ({ onEdit, onDelete, positionClass = "top-3 right-3" }) => (
   <div className={`absolute ${positionClass} flex gap-1.5 z-30`}>
@@ -39,6 +39,13 @@ const ActionButtons = ({ onEdit, onDelete, positionClass = "top-3 right-3" }) =>
       </button>
     )}
   </div>
+);
+
+// 🔘 📌 ปุ่มแก้ไขแบนเนอร์ (สีขาวขอบเทา วางข้างๆ แบนเนอร์)
+const BannerEditBtn = ({ onClick, className = "" }) => (
+  <button type="button" onClick={onClick} className={`flex-shrink-0 z-30 p-2.5 bg-white border border-slate-200 text-slate-500 rounded-xl shadow-sm hover:bg-slate-50 hover:text-purple-600 transition-all active:scale-95 ${className}`}>
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+  </button>
 );
 
 // 📌 ธีมสีสำหรับปุ่มบริการและทุนการศึกษา
@@ -91,6 +98,7 @@ export default function StudentServices() {
   // States สำหรับ Modal ตั้งค่าข้อความ (Text Settings)
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [settingsModalType, setSettingsModalType] = useState('header'); 
+  const [editBannerField, setEditBannerField] = useState(''); 
   const [settingsForm, setSettingsForm] = useState({});
 
   // States สำหรับ Modal จัดการ JSON Arrays รายตัว (เพิ่ม/แก้ไขการ์ดย่อย)
@@ -150,9 +158,9 @@ export default function StudentServices() {
     if (!file) return null;
     const fileExt = file.name.split('.').pop();
     const fileName = `${Date.now()}_${Math.floor(Math.random() * 1000)}.${fileExt}`;
-    const { error } = await supabase.storage.from('images').upload(`services/${fileName}`, file);
+    const { error } = await supabase.storage.from('EVENT').upload(`services/${fileName}`, file);
     if (error) throw error;
-    const { data } = supabase.storage.from('images').getPublicUrl(`services/${fileName}`);
+    const { data } = supabase.storage.from('EVENT').getPublicUrl(`services/${fileName}`);
     return data.publicUrl;
   };
 
@@ -197,12 +205,32 @@ export default function StudentServices() {
     setIsSettingsModalOpen(true);
   };
 
+  const handleOpenBannerModal = (fieldPrefix) => {
+    setSettingsModalType('banner');
+    setEditBannerField(fieldPrefix);
+    const descField = ['exam', 'scholarship', 'social'].includes(fieldPrefix) ? `${fieldPrefix}_desc` : `${fieldPrefix}_subtitle`;
+    setSettingsForm({
+      title: pageSettings[`${fieldPrefix}_title`] || '',
+      subtitle: pageSettings[descField] || ''
+    });
+    setIsSettingsModalOpen(true);
+  };
+
   const handleSaveSettings = async (e) => {
     e.preventDefault();
     setIsSaving(true);
     try {
-      await supabase.from('service_page_settings').upsert({ id: 1, ...settingsForm });
-      setPageSettings({...pageSettings, ...settingsForm});
+      let payload = { id: 1 };
+      if (settingsModalType === 'banner') {
+        const descField = ['exam', 'scholarship', 'social'].includes(editBannerField) ? `${editBannerField}_desc` : `${editBannerField}_subtitle`;
+        payload[`${editBannerField}_title`] = settingsForm.title;
+        payload[descField] = settingsForm.subtitle;
+      } else {
+        payload = { ...settingsForm };
+      }
+
+      await supabase.from('service_page_settings').upsert(payload, { onConflict: 'id' });
+      setPageSettings({...pageSettings, ...payload});
       setIsSettingsModalOpen(false);
     } catch (error) {
       alert('บันทึกการตั้งค่าไม่สำเร็จ');
@@ -220,7 +248,6 @@ export default function StudentServices() {
     if (index >= 0 && pageSettings[field] && pageSettings[field][index]) {
       initialData = { ...pageSettings[field][index] };
     } else {
-      // Default structure based on the field
       if (field === 'exam_links') initialData = { faculty: '', url: '', theme: 'blue' };
       else if (field === 'scholarship_links') initialData = { title: '', desc: '', url: '', color: 'blue' };
       else if (field === 'software_list') initialData = { name: '', img: '' };
@@ -238,13 +265,11 @@ export default function StudentServices() {
       let newArray = Array.isArray(pageSettings[field]) ? [...pageSettings[field]] : [];
       let itemToSave = { ...data };
 
-      // แปลงรูปภาพถ้ามีการอัปโหลด (สำหรับ software_list)
       if (uploadFile && field === 'software_list') {
         const uploadedUrl = await uploadImageToSupabase(uploadFile);
         if (uploadedUrl) itemToSave.img = uploadedUrl;
       }
 
-      // สร้าง theme อัตโนมัติสำหรับ exam_links ให้สอดคล้องกับ UI เก่า
       if (field === 'exam_links') {
         const themeObj = EXAM_THEMES.find(t => t.id === itemToSave.theme) || EXAM_THEMES[2];
         itemToSave.iconColor = themeObj.iconColor;
@@ -329,10 +354,17 @@ export default function StudentServices() {
         <FadeInSection delay="0.3s">
           <div className={`p-8 md:p-12 mb-16 ${bentoGlass} border border-slate-50`}>
             
-            <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-              <div className="flex-1 w-full"><SectionBanner text="เว็บไซต์บริการส่วนกลาง" variant="website" /></div>
+            <div className="flex flex-col md:flex-row justify-between items-start gap-4">
+              <div className="flex-1 w-full flex justify-center items-start gap-3">
+                 <div className="flex flex-col items-center">
+                    <SectionBanner text={pageSettings.sec_web_title || "เว็บไซต์บริการส่วนกลาง"} variant="website" />
+                    {pageSettings.sec_web_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageSettings.sec_web_subtitle}</p>}
+                 </div>
+                 {isAdmin && <BannerEditBtn onClick={() => handleOpenBannerModal('sec_web')} className="mt-2 md:mt-4" />}
+              </div>
+              
               {isAdmin && (
-                <button onClick={() => handleOpenModal()} className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold shadow hover:bg-purple-700 shrink-0">
+                <button onClick={() => handleOpenModal()} className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold shadow hover:bg-purple-700 shrink-0 md:absolute right-8 top-8">
                   + เพิ่มบริการส่วนกลาง
                 </button>
               )}
@@ -360,7 +392,7 @@ export default function StudentServices() {
                             <div className={`absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r ${item.color}`}></div>
                             <div className="flex justify-between items-center mb-4 pt-1"><span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">{item.short}</span></div>
                             <div className="relative w-24 h-24 mx-auto mb-4 flex items-center justify-center p-3 rounded-2xl bg-slate-50 shadow-inner group-hover:scale-105 transition-transform">
-                                <img src={item.img_url || 'https://via.placeholder.com/150'} alt={item.name} className="w-full h-full object-contain mix-blend-multiply drop-shadow-xs" onError={(e)=>{e.target.src="https://via.placeholder.com/150"}} />
+                                <img src={item.img_url || 'https://via.placeholder.com/150'} alt={item.name} title={item.name} className="w-full h-full object-contain mix-blend-multiply drop-shadow-xs" onError={(e)=>{e.target.src="https://via.placeholder.com/150"}} />
                             </div>
                             <div className="text-center flex-1 flex flex-col justify-between">
                               <div><h4 className="text-sm font-black text-slate-800 mb-1.5 group-hover:text-purple-700">{item.name}</h4><p className="text-[11px] font-medium text-slate-500 line-clamp-2 mb-5">{item.description}</p></div>
@@ -380,32 +412,33 @@ export default function StudentServices() {
         {/* ---------------- 📌 2. ที่นั่งสอบ ---------------- */}
         <FadeInSection delay="0.4s">
           <div className={`p-8 md:p-12 mb-16 ${bentoGlass} border border-slate-50 relative`}>
-            <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-              <div className="flex-1 w-full flex items-center gap-2">
-                <div className="flex-1"><SectionBanner text="ระบบเช็คที่นั่งสอบ" variant="exam" /></div>
-                {isAdmin && <button onClick={() => handleOpenSettingsModal('exam')} className="p-2.5 bg-slate-100/80 text-slate-500 rounded-xl hover:bg-purple-100 hover:text-purple-600 transition shadow-sm border border-slate-200"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg></button>}
+            <div className="flex flex-col md:flex-row justify-between items-start gap-4">
+              <div className="flex-1 w-full flex justify-center items-start gap-3">
+                 <div className="flex flex-col items-center">
+                    <SectionBanner text={pageSettings.exam_title || "ระบบเช็คที่นั่งสอบ"} variant="exam" />
+                    {pageSettings.exam_desc && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageSettings.exam_desc}</p>}
+                 </div>
+                 {isAdmin && <BannerEditBtn onClick={() => handleOpenBannerModal('exam')} className="mt-2 md:mt-4" />}
               </div>
-              {isAdmin && <button onClick={() => openJsonItemModal('exam_links')} className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold shadow hover:bg-purple-700 shrink-0">+ เพิ่มที่นั่งสอบคณะ</button>}
+              
+              {isAdmin && (
+                <button onClick={() => openJsonItemModal('exam_links')} className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold shadow hover:bg-purple-700 shrink-0 md:absolute right-8 top-8">
+                  + เพิ่มที่นั่งสอบคณะ
+                </button>
+              )}
             </div>
             
             <div className="mt-8">
-              <div className="flex items-center gap-4 mb-8 pb-5 border-b border-slate-100">
-                <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center"><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" /></svg></div>
-                <div>
-                  <h3 className="text-xl font-black text-slate-800">{pageSettings.exam_title}</h3>
-                  <p className="text-xs text-slate-500 font-medium">{pageSettings.exam_desc}</p>
-                </div>
-              </div>
-              
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {(pageSettings.exam_links || []).map((item, idx) => (
-                  <div key={idx} className={`relative flex flex-col justify-between p-5 rounded-2xl bg-white shadow-sm border hover:shadow-md transition-all group ${item.hoverColor}`}>
+                  // 📌 ใช้ border-slate-100 เพื่อให้กรอบเป็นการ์ดสีเทาอ่อน ไม่ใช่สีดำ
+                  <div key={idx} className={`relative flex flex-col justify-between p-5 rounded-2xl bg-white shadow-sm border border-slate-100 hover:border-slate-200 hover:shadow-md transition-all group ${item.hoverColor || ''}`}>
                     {isAdmin && <ActionButtons onEdit={() => openJsonItemModal('exam_links', idx)} onDelete={() => handleDeleteJsonItem('exam_links', idx)} positionClass="top-2 right-2" />}
                     
                     <a href={item.url} target="_blank" rel="noreferrer" className="flex flex-col h-full z-10">
                       <div className="mb-4">
-                        <div className={`w-10 h-10 rounded-full flex items-center justify-center mb-3 ${item.iconColor}`}><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg></div>
-                        <h4 className="text-sm font-bold text-slate-800 group-hover:text-slate-900">{item.faculty}</h4>
+                        <div className={`w-10 h-10 rounded-full flex items-center justify-center mb-3 ${item.iconColor || 'bg-blue-50 text-blue-500'}`}><svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg></div>
+                        <h4 className="text-sm font-bold text-slate-800 group-hover:text-slate-900 pr-10">{item.faculty}</h4>
                       </div>
                       <div className="flex items-center text-[11px] font-bold text-slate-500 group-hover:text-slate-800 mt-auto">ตรวจสอบที่นั่งสอบ <svg className="w-3.5 h-3.5 ml-1.5 transform group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg></div>
                     </a>
@@ -420,31 +453,32 @@ export default function StudentServices() {
         <FadeInSection delay="0.5s">
           <div className={`p-8 md:p-12 mb-16 ${bentoGlass} border border-slate-50 relative`}>
             
-            <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-              <div className="flex-1 w-full flex items-center gap-2">
-                <div className="flex-1"><SectionBanner text="ทุนการศึกษา" variant="scholarship" /></div>
-                {isAdmin && <button onClick={() => handleOpenSettingsModal('scholarship')} className="p-2.5 bg-slate-100/80 text-slate-500 rounded-xl hover:bg-purple-100 hover:text-purple-600 transition shadow-sm border border-slate-200"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg></button>}
+            <div className="flex flex-col md:flex-row justify-between items-start gap-4">
+              <div className="flex-1 w-full flex justify-center items-start gap-3">
+                 <div className="flex flex-col items-center">
+                    <SectionBanner text={pageSettings.scholarship_title || "ทุนการศึกษา"} variant="scholarship" />
+                    {pageSettings.scholarship_desc && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageSettings.scholarship_desc}</p>}
+                 </div>
+                 {isAdmin && <BannerEditBtn onClick={() => handleOpenBannerModal('scholarship')} className="mt-2 md:mt-4" />}
               </div>
-              {isAdmin && <button onClick={() => openJsonItemModal('scholarship_links')} className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold shadow hover:bg-purple-700 shrink-0">+ เพิ่มทุนการศึกษา</button>}
+              
+              {isAdmin && (
+                <button onClick={() => openJsonItemModal('scholarship_links')} className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold shadow hover:bg-purple-700 shrink-0 md:absolute right-8 top-8">
+                  + เพิ่มทุนการศึกษา
+                </button>
+              )}
             </div>
 
-            <div className="mt-8 flex flex-col lg:flex-row gap-10 items-center">
-              <div className="flex-1">
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-amber-100/60 text-amber-700 text-[11px] font-black uppercase mb-5">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"></path></svg> Scholarships & Opportunities
-                </div>
-                <h3 className="text-2xl md:text-3xl font-extrabold text-slate-900 mb-4">{pageSettings.scholarship_title}</h3>
-                <p className="text-slate-600 text-sm leading-relaxed mb-6">{pageSettings.scholarship_desc}</p>
-              </div>
-              <div className="w-full lg:w-[50%] grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="mt-8 flex flex-col lg:flex-row gap-10 items-center justify-center">
+              <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {(pageSettings.scholarship_links || []).map((item, idx) => {
-                  const baseColor = item.color || 'blue'; // fallback
+                  const baseColor = item.color || 'blue';
                   return (
                     <div key={idx} className="relative bg-white p-6 rounded-3xl border border-slate-100 shadow-sm hover:shadow-md transition-all group flex flex-col items-center text-center">
                       {isAdmin && <ActionButtons onEdit={() => openJsonItemModal('scholarship_links', idx)} onDelete={() => handleDeleteJsonItem('scholarship_links', idx)} positionClass="top-2 right-2" />}
                       <a href={item.url} target="_blank" rel="noreferrer" className="flex flex-col items-center z-10 w-full">
                         <div className={`w-12 h-12 rounded-full bg-gradient-to-br from-${baseColor}-100 to-${baseColor}-200 text-${baseColor}-600 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform`}><svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.315 48.315 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z"></path></svg></div>
-                        <h4 className={`text-base font-black text-slate-800 mb-2 group-hover:text-${baseColor}-600 transition-colors`}>{item.title}</h4>
+                        <h4 className={`text-base font-black text-slate-800 mb-2 group-hover:text-${baseColor}-600 transition-colors pr-6`}>{item.title}</h4>
                         <p className="text-[11px] text-slate-500 font-medium">{item.desc}</p>
                       </a>
                     </div>
@@ -458,11 +492,16 @@ export default function StudentServices() {
         {/* ---------------- 📌 4. บริการและสวัสดิการ ---------------- */}
         <FadeInSection delay="0.6s">
           <div className={`p-8 md:p-12 mb-16 ${bentoGlass} border border-slate-50`}>
-            <SectionBanner text="บริการและสวัสดิการ" variant="service" />
+            <div className="flex justify-center items-start gap-3">
+               <div className="flex flex-col items-center">
+                  <SectionBanner text={pageSettings.sec_service_title || "บริการและสวัสดิการ"} variant="service" />
+                  {pageSettings.sec_service_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageSettings.sec_service_subtitle}</p>}
+               </div>
+               {isAdmin && <BannerEditBtn onClick={() => handleOpenBannerModal('sec_service')} className="mt-2 md:mt-4" />}
+            </div>
             
             {/* 4.1 ICIT Service */}
             <div className="mt-10 mb-12 relative">
-              
               <div className="relative overflow-hidden rounded-[2rem] bg-[#293896] shadow-lg p-6 md:p-10 flex flex-col md:flex-row items-center justify-between gap-8 border border-blue-800/50 mt-4">
                 {isAdmin && <ActionButtons onEdit={() => handleOpenSettingsModal('icit_wifi_software')} positionClass="top-4 right-4" />}
                 <div className="absolute inset-0 bg-blue-500/10 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-30 mix-blend-overlay"></div>
@@ -485,8 +524,8 @@ export default function StudentServices() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
                 {/* 💻 ซอฟต์แวร์ลิขสิทธิ์ */}
                 <div className="bg-slate-50/50 rounded-[2rem] p-6 border border-slate-100 flex flex-col shadow-sm hover:shadow-md transition-shadow relative">
-                  {isAdmin && <ActionButtons onEdit={() => openJsonItemModal('software_list')} positionClass="top-6 right-20" />}
-                  <div className="flex items-center justify-between mb-5">
+                  {isAdmin && <button onClick={() => openJsonItemModal('software_list')} className="absolute top-4 right-4 z-30 p-2 text-white bg-slate-900 rounded-lg shadow-sm hover:bg-slate-800 transition-all text-[10px] font-bold">+ เพิ่ม</button>}
+                  <div className="flex items-center justify-between mb-5 pr-14">
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg></div>
                       <h3 className="text-lg font-bold text-slate-800">{pageSettings.software_title}</h3>
@@ -496,9 +535,9 @@ export default function StudentServices() {
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-auto">
                     {(pageSettings.software_list || []).map((sw, i) => (
                       <div key={i} className="relative group/sw">
-                        {isAdmin && <ActionButtons onEdit={() => openJsonItemModal('software_list', i)} onDelete={() => handleDeleteJsonItem('software_list', i)} positionClass="top-1 right-1" />}
+                        {isAdmin && <ActionButtons onEdit={() => openJsonItemModal('software_list', i)} onDelete={() => handleDeleteJsonItem('software_list', i)} positionClass="top-1 right-1 scale-75" />}
                         <a href={pageSettings.software_url} target="_blank" rel="noreferrer" className="flex items-center justify-center rounded-xl bg-white border border-slate-100 shadow-sm overflow-hidden h-20 w-full group-hover/sw:scale-105 transition-transform duration-300 block">
-                          <img src={sw.img || 'https://via.placeholder.com/150'} alt={sw.name} title={sw.name} className="w-full h-full object-cover" onError={(e)=>{e.target.src="https://via.placeholder.com/150"}}/>
+                          <img src={sw.img || 'https://via.placeholder.com/150'} alt={sw.name} title={sw.name} className="w-full h-full object-contain p-2" onError={(e)=>{e.target.src="https://via.placeholder.com/150"}}/>
                         </a>
                       </div>
                     ))}
@@ -560,7 +599,6 @@ export default function StudentServices() {
                     </div>
                   </div>
 
-                  {/* 📌 ตาราง IT Clinic: เพิ่มปุ่มจัดการและเพิ่มข้อมูล */}
                   <div className="bg-white rounded-xl border border-slate-200 shadow-sm text-[10px] relative">
                     {isAdmin && (
                       <button onClick={() => openJsonItemModal('it_clinic_table')} className="absolute -top-7 right-0 text-[10px] bg-slate-900 text-white px-2 py-1 rounded shadow-sm hover:bg-slate-700 z-10">+ เพิ่มรายการ</button>
@@ -601,107 +639,6 @@ export default function StudentServices() {
                 </div>
               </div>
             </div>
-
-            {/* 4.2 บัญชีธนาคารและบัตรนักศึกษา */}
-            <div className="mt-12 relative">
-              
-              <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#f8f9ff] to-[#f1f5f9] shadow-md border border-slate-200/60 p-8 flex flex-col md:flex-row items-center justify-between gap-8 mt-4">
-                {isAdmin && <ActionButtons onEdit={() => handleOpenSettingsModal('bank')} positionClass="top-4 right-4" />}
-                <div className="relative z-10 w-full md:w-[50%] flex flex-col justify-center items-start mt-4 md:mt-0">
-                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-blue-100/60 text-blue-700 text-[10px] font-black uppercase mb-4 shadow-sm tracking-wider">
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg> 
-                    Bank Account & ID Card 
-                  </div>
-                  <h3 className="text-2xl md:text-3xl font-extrabold text-[#1e293b] tracking-tight mb-4 leading-snug">{pageSettings.bank_title}</h3>
-                  <p className="text-slate-600 text-xs md:text-sm leading-relaxed mb-6">{pageSettings.bank_desc}</p>
-                  <div className="bg-amber-50/80 p-3 rounded-xl border border-amber-100/60 flex items-start gap-2">
-                    <span className="flex items-center justify-center w-5 h-5 rounded-full bg-amber-100 text-amber-600 shrink-0 mt-0.5">
-                      <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                    </span>
-                    <p className="text-[11px] text-slate-700 font-medium leading-relaxed">{pageSettings.bank_note}</p>
-                  </div>
-                </div>
-                
-                <div className="relative z-10 w-full md:w-[45%] flex justify-center items-center min-h-[220px] mt-6 md:mt-0">
-                  <motion.div animate={{ y: [3, -3, 3] }} transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }} className="absolute z-10 right-[5%] sm:right-[15%] top-[5%] shadow-lg rounded-r-2xl rounded-l-md rotate-6 w-32 sm:w-40 h-44 sm:h-52 bg-gradient-to-br from-[#1e3a8a] to-[#1e40af] border-l-[10px] border-[#0f172a] p-4 flex flex-col items-center justify-center text-white">
-                    <div className="w-10 h-10 rounded-full border-2 border-white/20 mb-2 flex items-center justify-center"><div className="w-6 h-6 rounded-full border border-white/30 flex items-center justify-center"><div className="w-3 h-3 rounded-full bg-white/40"></div></div></div>
-                    <h4 className="text-[9px] sm:text-[10px] font-black tracking-widest mb-1 opacity-90">ธนาคารกรุงเทพ</h4>
-                    <div className="w-10 h-[1px] bg-white/30 mb-2"></div>
-                    <p className="text-[8px] sm:text-[10px] text-center opacity-90 font-medium">บัญชีสะสมทรัพย์</p>
-                  </motion.div>
-                  
-                  <motion.div animate={{ y: [-3, 3, -3] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }} className="absolute z-20 left-[5%] sm:left-[10%] bottom-[5%] shadow-xl rounded-[1rem] -rotate-3 w-56 sm:w-64 h-36 sm:h-40 bg-white border border-slate-200 p-4 flex flex-col justify-between overflow-hidden">
-                    <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500"></div>
-                    <div className="flex items-center gap-2 mt-1">
-                      <div className="w-6 h-6 rounded-full bg-rose-50 flex items-center justify-center border border-rose-100 shrink-0"><span className="text-[7px] text-rose-600 font-black">มจพ</span></div>
-                      <div className="leading-tight"><p className="text-[8px] font-extrabold text-slate-800">มหาวิทยาลัยเทคโนโลยีพระจอมเกล้าพระนครเหนือ</p></div>
-                    </div>
-                    <div className="flex justify-between items-end">
-                      <div className="w-9 h-7 rounded-md bg-gradient-to-br from-yellow-200 to-yellow-500 border border-yellow-600/50 p-1"><div className="w-full h-[1px] bg-yellow-700/30"></div></div>
-                      <div className="w-10 h-12 bg-slate-100 border border-slate-200 rounded-md flex items-end justify-center pb-1"><svg className="w-6 h-6 text-slate-300" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></div>
-                    </div>
-                    <div className="mt-1"><p className="text-xs font-mono font-bold text-slate-800 tracking-widest">{pageSettings.bank_account_no}</p></div>
-                  </motion.div>
-                </div>
-              </div>
-            </div>
-
-            {/* 4.3 ศูนย์บริการสุขภาพ มจพ. */}
-            <div className="mt-12 relative">
-              
-              <div className="bg-slate-50/50 rounded-[2rem] border border-slate-100 p-8 shadow-sm mt-4 relative">
-                {isAdmin && <ActionButtons onEdit={() => handleOpenSettingsModal('health')} positionClass="top-4 right-4" />}
-                <div className="flex flex-col md:flex-row items-center justify-between gap-6 mb-8 border-b border-slate-200 pb-6">
-                  <div className="flex items-center gap-4">
-                    <div className="w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center p-1 border border-slate-200"><img src={pageSettings.health_logo_img || 'https://via.placeholder.com/150'} alt="Health" className="w-full h-full object-cover rounded-xl" onError={(e)=>{e.target.src="https://via.placeholder.com/150"}}/></div>
-                    <div><h3 className="text-xl md:text-2xl font-black text-slate-800">{pageSettings.health_title}</h3><p className="text-xs md:text-sm text-slate-500 font-medium">{pageSettings.health_desc}</p></div>
-                  </div>
-                  <a href={pageSettings.health_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 bg-emerald-50 text-emerald-600 px-4 py-2.5 rounded-full font-bold text-xs hover:bg-emerald-100 mt-4 md:mt-0">เว็บไซต์ศูนย์สุขภาพ <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></a>
-                </div>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-                  <div className="flex flex-col gap-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <div className="w-6 h-6 rounded-full bg-rose-100 flex items-center justify-center text-rose-600"><svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg></div>
-                      <h4 className="text-lg font-bold text-slate-800">{pageSettings.health_schedule_title}</h4>
-                    </div>
-                    <div className="relative rounded-2xl overflow-hidden shadow-sm border border-slate-200 group">
-                      <img src={pageSettings.health_schedule_img || 'https://via.placeholder.com/400x600'} alt="Schedule" className="w-full h-auto object-cover group-hover:scale-105 transition-transform duration-500" onError={(e)=>{e.target.src="https://via.placeholder.com/400x600"}}/>
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center"><a href={pageSettings.health_schedule_img} target="_blank" rel="noreferrer" className="bg-white text-slate-900 px-3 py-1.5 rounded-full font-bold text-xs shadow-md flex items-center gap-1.5">ขยายรูป</a></div>
-                    </div>
-                    <p className="text-[11px] text-slate-500 font-medium">{pageSettings.health_note}</p>
-                  </div>
-                  <div className="flex flex-col gap-3">
-                    <div className="flex items-center gap-2 mb-1">
-                      <div className="w-6 h-6 rounded-full bg-blue-100 flex items-center justify-center text-blue-600"><svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg></div>
-                      <h4 className="text-lg font-bold text-slate-800">{pageSettings.health_insure_title}</h4>
-                    </div>
-                    <div className="relative rounded-2xl overflow-hidden shadow-sm border border-slate-200 group">
-                      <img src={pageSettings.health_insure_img || 'https://via.placeholder.com/400x600'} alt="Insure" className="w-full h-auto object-cover group-hover:scale-105 transition-transform duration-500" onError={(e)=>{e.target.src="https://via.placeholder.com/400x600"}}/>
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center"><a href={pageSettings.health_insure_img} target="_blank" rel="noreferrer" className="bg-white text-slate-900 px-3 py-1.5 rounded-full font-bold text-xs shadow-md flex items-center gap-1.5">ขยายรูป</a></div>
-                    </div>
-                    <p className="text-[11px] text-slate-500 font-medium">{pageSettings.health_insure_desc}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* 4.4 แผนที่มหาวิทยาลัย */}
-            <div className="mt-12 relative">
-              <div className="bg-slate-50/50 rounded-[2rem] border border-slate-100 p-8 shadow-sm mt-4 relative">
-                {isAdmin && <ActionButtons onEdit={() => handleOpenSettingsModal('map')} positionClass="top-4 right-4" />}
-                <div className="text-center mb-6">
-                  <h2 className="text-2xl font-extrabold text-slate-800 mb-1 tracking-tight">{pageSettings.map_title}</h2>
-                  <p className="text-slate-500 font-medium text-xs md:text-sm">{pageSettings.map_desc}</p>
-                </div>
-                <div className="relative w-full overflow-hidden rounded-2xl border border-slate-200 shadow-sm group">
-                  <div className="absolute inset-0 bg-slate-900/30 opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none"></div>
-                  <img src={pageSettings.map_img || 'https://via.placeholder.com/800x600'} alt="Map" className="w-full h-auto object-cover group-hover:scale-[1.02] transition-transform duration-500" onError={(e)=>{e.target.src="https://via.placeholder.com/800x600"}}/>
-                  <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-2 group-hover:translate-y-0">
-                    <a href={pageSettings.map_img} target="_blank" rel="noreferrer" className="bg-white/95 backdrop-blur-md text-slate-900 px-4 py-2 rounded-full font-bold text-xs shadow-md flex items-center gap-1.5 hover:bg-slate-900 hover:text-white">ดูภาพขนาดเต็ม</a>
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
         </FadeInSection>
 
@@ -709,15 +646,15 @@ export default function StudentServices() {
         <FadeInSection delay="0.7s">
           <div className={`p-8 md:p-12 mb-16 ${bentoGlass} border border-slate-50 relative`}>
             
-            <SectionBanner text="เพจหน่วยงาน" variant="social" />
-            
-            <div className="text-center mb-10 mt-6 relative z-10">
-              <h2 className="text-2xl md:text-3xl font-extrabold text-slate-900 mb-2 tracking-tight">{pageSettings.social_title}</h2>
-              <p className="text-slate-500 font-medium text-sm">{pageSettings.social_desc}</p>
-              {isAdmin && <ActionButtons onEdit={() => handleOpenSettingsModal('social')} positionClass="top-0 right-0 md:-right-4" />}
+            <div className="flex justify-center items-start gap-3">
+               <div className="flex flex-col items-center">
+                  <SectionBanner text={pageSettings.social_title || "เพจหน่วยงาน"} variant="social" />
+                  {pageSettings.social_desc && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageSettings.social_desc}</p>}
+               </div>
+               {isAdmin && <BannerEditBtn onClick={() => handleOpenBannerModal('social')} className="mt-2 md:mt-4" />}
             </div>
             
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 relative z-10">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 relative z-10 mt-6">
               {/* Facebook */}
               <div className="bg-slate-50/50 rounded-[2rem] p-6 md:p-8 border border-slate-100/80 relative">
                 <div className="flex items-center justify-between mb-6">
@@ -800,12 +737,31 @@ export default function StudentServices() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[11px] font-bold text-slate-700 mb-1">สีของปุ่ม</label>
-                  {/* 📌 เปลี่ยนจากกรอก Tailwind เป็นเลือกสี (Dropdown) */}
                   <select value={formData.color} onChange={e => setFormData({...formData, color: e.target.value})} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm">
                     {THEME_COLORS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                   </select>
                 </div>
-                <div><label className="block text-[11px] font-bold text-slate-700 mb-1">URL รูปภาพ</label><input type="url" value={formData.img_url} onChange={e => setFormData({...formData, img_url: e.target.value})} placeholder="https://..." className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm" /></div>
+              </div>
+
+              <div className="md:col-span-2 border border-slate-200 p-4 rounded-xl bg-slate-50 mt-2">
+                 <div className="flex justify-between items-end mb-2">
+                   <label className="block text-[11px] font-bold text-slate-700">อัปโหลดรูปภาพ (โลโก้บริการ)</label>
+                   <span className="text-[10px] font-medium text-slate-500 bg-white px-2 py-1 rounded-md border border-slate-200 shadow-sm flex items-center gap-1">
+                     <span className="text-amber-500 text-[12px] leading-none">💡</span> แนะนำสัดส่วน 1:1 โปร่งใส (เช่น 400 x 400 px)
+                   </span>
+                 </div>
+                 <input type="file" accept="image/*" onChange={(e) => setUploadFile(e.target.files[0])} className="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 transition-colors mt-2" />
+                 
+                 <div className="mt-3">
+                   <label className="block text-[11px] font-bold text-slate-700 mb-1">หรือ URL รูปภาพโดยตรง</label>
+                   <input type="url" value={formData.img_url} onChange={e => setFormData({...formData, img_url: e.target.value})} placeholder="https://..." className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm" />
+                 </div>
+                 
+                 {formData.img_url && (
+                   <div className="mt-4 pt-4 border-t border-slate-200">
+                     <img src={formData.img_url} alt="Preview" className="h-16 w-16 object-contain mix-blend-multiply" />
+                   </div>
+                 )}
               </div>
             </div>
             
@@ -826,20 +782,20 @@ export default function StudentServices() {
             <div className="px-6 py-5 border-b border-slate-100 flex justify-between items-center shrink-0">
               <h2 className="text-xl font-extrabold text-slate-800">
                 {settingsModalType === 'header' ? '✏️ แก้ไขข้อความส่วนหัว' :
-                 settingsModalType === 'exam' ? '✏️ ตั้งค่าระบบเช็คที่นั่งสอบ' :
-                 settingsModalType === 'scholarship' ? '✏️ ตั้งค่าทุนการศึกษา' :
+                 settingsModalType === 'banner' ? '✏️ แก้ไขแบนเนอร์' :
                  settingsModalType === 'icit_wifi_software' ? '✏️ ตั้งค่า ICIT & Wi-Fi' :
                  settingsModalType === 'clinic_hosting' ? '✏️ ตั้งค่า IT Clinic & Hosting' :
                  settingsModalType === 'bank' ? '✏️ ตั้งค่าบัญชีธนาคาร' :
                  settingsModalType === 'health' ? '✏️ ตั้งค่าศูนย์สุขภาพ' :
                  settingsModalType === 'map' ? '✏️ ตั้งค่าแผนที่' :
-                 settingsModalType === 'social' ? '✏️ ตั้งค่าโซเชียลมีเดีย' : 'ตั้งค่า'}
+                 settingsModalType === 'social' ? '✏️ ตั้งค่าโซเชียลมีเดีย' :
+                 'ตั้งค่า'}
               </h2>
               <button type="button" onClick={() => setIsSettingsModalOpen(false)} className="text-slate-400 hover:text-slate-700 font-bold text-xl">✕</button>
             </div>
 
             <div className="p-6 overflow-y-auto flex-1 space-y-4">
-              {/* 📌 ลบช่องกรอก JSON ออกทั้งหมด ให้แก้เฉพาะ Text เท่านั้น */}
+              
               {settingsModalType === 'header' && (
                 <>
                   <div><label className="block text-[11px] font-bold mb-1">หัวข้อหลัก</label><input type="text" value={settingsForm.header_title} onChange={e => setSettingsForm({...settingsForm, header_title: e.target.value})} className="w-full p-3 border rounded-xl text-sm bg-white" /></div>
@@ -847,17 +803,17 @@ export default function StudentServices() {
                 </>
               )}
 
-              {settingsModalType === 'exam' && (
+              {/* 📌 ฟอร์มแก้ไขแบนเนอร์แยกอิสระ */}
+              {settingsModalType === 'banner' && (
                 <>
-                  <div><label className="block text-[11px] font-bold mb-1">หัวข้อ ที่นั่งสอบ</label><input type="text" value={settingsForm.exam_title} onChange={e => setSettingsForm({...settingsForm, exam_title: e.target.value})} className="w-full p-3 border rounded-xl text-sm bg-white" /></div>
-                  <div><label className="block text-[11px] font-bold mb-1">คำบรรยาย ที่นั่งสอบ</label><input type="text" value={settingsForm.exam_desc} onChange={e => setSettingsForm({...settingsForm, exam_desc: e.target.value})} className="w-full p-3 border rounded-xl text-sm bg-white" /></div>
-                </>
-              )}
-
-              {settingsModalType === 'scholarship' && (
-                <>
-                  <div><label className="block text-[11px] font-bold mb-1">หัวข้อ ทุนการศึกษา</label><input type="text" value={settingsForm.scholarship_title} onChange={e => setSettingsForm({...settingsForm, scholarship_title: e.target.value})} className="w-full p-3 border rounded-xl text-sm bg-white" /></div>
-                  <div><label className="block text-[11px] font-bold mb-1">คำบรรยาย ทุนการศึกษา</label><input type="text" value={settingsForm.scholarship_desc} onChange={e => setSettingsForm({...settingsForm, scholarship_desc: e.target.value})} className="w-full p-3 border rounded-xl text-sm bg-white" /></div>
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-600 mb-1">ชื่อแบรนด์เนอร์</label>
+                    <input type="text" value={settingsForm.title || ''} onChange={(e) => setSettingsForm({...settingsForm, title: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 text-sm" />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-600 mb-1">คำอธิบายแบรนด์เนอร์ (กด Enter เว้นบรรทัดได้ - เว้นว่างได้)</label>
+                    <textarea rows="3" value={settingsForm.subtitle || ''} onChange={(e) => setSettingsForm({...settingsForm, subtitle: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 text-sm whitespace-pre-line"></textarea>
+                  </div>
                 </>
               )}
 
@@ -936,18 +892,19 @@ export default function StudentServices() {
 
               {settingsModalType === 'map' && (
                 <>
-                  <div><label className="block text-[11px] font-bold mb-1">หัวข้อ แผนที่</label><input type="text" value={settingsForm.map_title} onChange={e => setSettingsForm({...settingsForm, map_title: e.target.value})} className="w-full p-3 border rounded-xl text-sm bg-white" /></div>
-                  <div><label className="block text-[11px] font-bold mb-1">รายละเอียด แผนที่</label><input type="text" value={settingsForm.map_desc} onChange={e => setSettingsForm({...settingsForm, map_desc: e.target.value})} className="w-full p-3 border rounded-xl text-sm bg-white" /></div>
-                  <div><label className="block text-[11px] font-bold mb-1">URL รูปแผนที่</label><input type="text" value={settingsForm.map_img} onChange={e => setSettingsForm({...settingsForm, map_img: e.target.value})} className="w-full p-3 border rounded-xl text-sm bg-white" /></div>
+                  <div><label className="block text-[11px] font-bold mb-1">หัวข้อ แผนที่</label><input type="text" value={settingsForm.map_title || ''} onChange={e => setSettingsForm({...settingsForm, map_title: e.target.value})} className="w-full p-3 border rounded-xl text-sm bg-white" /></div>
+                  <div><label className="block text-[11px] font-bold mb-1">รายละเอียด แผนที่</label><input type="text" value={settingsForm.map_desc || ''} onChange={e => setSettingsForm({...settingsForm, map_desc: e.target.value})} className="w-full p-3 border rounded-xl text-sm bg-white" /></div>
+                  <div><label className="block text-[11px] font-bold mb-1">URL รูปแผนที่</label><input type="text" value={settingsForm.map_img || ''} onChange={e => setSettingsForm({...settingsForm, map_img: e.target.value})} className="w-full p-3 border rounded-xl text-sm bg-white" /></div>
                 </>
               )}
 
               {settingsModalType === 'social' && (
                 <>
-                  <div><label className="block text-[11px] font-bold mb-1">หัวข้อ โซเชียล</label><input type="text" value={settingsForm.social_title} onChange={e => setSettingsForm({...settingsForm, social_title: e.target.value})} className="w-full p-3 border rounded-xl text-sm bg-white" /></div>
-                  <div><label className="block text-[11px] font-bold mb-1">คำบรรยาย โซเชียล</label><input type="text" value={settingsForm.social_desc} onChange={e => setSettingsForm({...settingsForm, social_desc: e.target.value})} className="w-full p-3 border rounded-xl text-sm bg-white" /></div>
+                  <div><label className="block text-[11px] font-bold mb-1">หัวข้อ โซเชียล</label><input type="text" value={settingsForm.social_title || ''} onChange={e => setSettingsForm({...settingsForm, social_title: e.target.value})} className="w-full p-3 border rounded-xl text-sm bg-white" /></div>
+                  <div><label className="block text-[11px] font-bold mb-1">คำบรรยาย โซเชียล</label><textarea value={settingsForm.social_desc || ''} onChange={e => setSettingsForm({...settingsForm, social_desc: e.target.value})} rows="3" className="w-full p-3 border rounded-xl text-sm bg-white whitespace-pre-line"></textarea></div>
                 </>
               )}
+
             </div>
 
             <div className="px-6 py-5 border-t border-slate-100 flex justify-end gap-3 bg-slate-50 shrink-0">
@@ -1004,11 +961,19 @@ export default function StudentServices() {
               {jsonModalState.field === 'software_list' && (
                 <>
                   <div><label className="text-xs font-bold mb-1 block text-slate-600">ชื่อ Software</label><input required className="w-full p-3 border border-slate-200 rounded-xl" value={jsonModalState.data.name || ''} onChange={e => setJsonModalState(prev => ({...prev, data: {...prev.data, name: e.target.value}}))} /></div>
+                  
+                  {/* 📌 อัปเดตคำอธิบายขนาดรูปภาพ 1:1 หรือ 4:3 */}
                   <div className="border border-slate-200 p-4 rounded-xl bg-slate-50 mt-2">
-                    <label className="block text-[11px] font-bold text-slate-700 mb-2">อัปโหลดรูปภาพโลโก้</label>
+                    <div className="flex justify-between items-end mb-2">
+                      <label className="block text-[11px] font-bold text-slate-700">อัปโหลดรูปภาพโลโก้ซอฟต์แวร์</label>
+                      <span className="text-[10px] font-medium text-slate-500 bg-white px-2 py-1 rounded-md border border-slate-200 shadow-sm flex items-center gap-1">
+                        <span className="text-amber-500 text-[12px] leading-none">💡</span> แนะนำสัดส่วน 1:1 หรือ 4:3 (เช่น 400 x 400 px)
+                      </span>
+                    </div>
                     <input type="file" accept="image/*" onChange={e => setUploadFile(e.target.files[0])} className="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+                    
                     <div className="mt-3">
-                      <label className="text-[11px] font-bold text-slate-600">หรือวางลิงก์รูปภาพ (URL)</label>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">หรือระบุ URL รูปภาพโดยตรง</label>
                       <input type="url" value={jsonModalState.data.img || ''} onChange={e => setJsonModalState(prev => ({...prev, data: {...prev.data, img: e.target.value}}))} className="w-full mt-1 p-2 border border-slate-200 rounded-xl text-sm bg-white" />
                     </div>
                   </div>

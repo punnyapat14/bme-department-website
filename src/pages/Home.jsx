@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion, useScroll, useTransform, useSpring, AnimatePresence } from 'framer-motion';
 import { supabase } from '../supabaseClient'; 
 
-import { AuroraBackground, SectionBanner } from '../components/ThemeElements';
+import { AuroraBackground, SectionBanner, CloudLoader } from "../components/ThemeElements";
 import ThailandAlumniMap from '../components/ThailandAlumniMap';
 
 import bmeAlumniBar from '../assets/BME_WebBar.png';

@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from "../supabaseClient";
 
 // 📌 นำเข้า Component พื้นหลังและแบนเนอร์
-import { AuroraBackground, SectionBanner } from '../components/ThemeElements';
+import { AuroraBackground, SectionBanner, CloudLoader } from "../components/ThemeElements";
 
 // 📌 ดึงข้อมูลจาก Context อย่างถูกต้อง
 import { useAuth } from "../contexts/AuthContext";
@@ -35,22 +35,29 @@ const FadeInSection = ({ children, delay = "0s", className = "" }) => {
 // ==========================================
 // 📌 ปุ่มแก้ไข (Edit / Delete) มาตรฐาน
 // ==========================================
-const ActionButtons = ({ onEdit, onDelete, positionClass = "top-2 right-2", hideDelete = false }) => (
-  <div className={`absolute ${positionClass} flex gap-1.5 z-30`}>
+const ActionButtons = ({ onEdit, onDelete, positionClass = "top-3 right-3" }) => (
+  <div className={`absolute ${positionClass} flex gap-2 z-30`}>
     {onEdit && (
       <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(); }} className="p-1.5 bg-blue-500 text-white rounded-lg shadow-md hover:bg-blue-600 transition-colors" title="แก้ไข">
-        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
       </button>
     )}
-    {!hideDelete && onDelete && (
+    {onDelete && (
       <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete(); }} className="p-1.5 bg-rose-500 text-white rounded-lg shadow-md hover:bg-rose-600 transition-colors" title="ลบทิ้ง">
-        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
       </button>
     )}
   </div>
 );
 
-// 🛠️ Helper: แปลงรูปแบบวันที่ที่เลือกจาก Date Picker ให้แสดงผลเป็นภาษาไทย
+// 🔘 📌 ปุ่มแก้ไขแบนเนอร์ (สีขาวขอบเทา วางข้างๆ แบนเนอร์)
+const BannerEditBtn = ({ onClick, className = "" }) => (
+  <button type="button" onClick={onClick} className={`flex-shrink-0 z-30 p-2.5 bg-white border border-slate-200 text-slate-500 rounded-xl shadow-sm hover:bg-slate-50 hover:text-purple-600 transition-all active:scale-95 ${className}`}>
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+  </button>
+);
+
+// 🛠️ Helper: แปลงรูปแบบวันที่ที่เลือกจาก Date Picker
 const formatDateTH = (dateStr) => {
   if (!dateStr) return '';
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
@@ -60,7 +67,7 @@ const formatDateTH = (dateStr) => {
   return dateStr;
 };
 
-// 🛠️ Helper: จัดการแสดงผลวันที่แบบ "ช่วงเวลา" (Start - End)
+// 🛠️ Helper: จัดการแสดงผลวันที่แบบ "ช่วงเวลา" 
 const formatDateRangeTH = (startStr, endStr) => {
   if (!startStr) return '';
   const startTH = formatDateTH(startStr);
@@ -83,7 +90,7 @@ const EventCard = ({ event, isAdmin, onEdit, onDelete }) => (
   >
     {isAdmin && (
       <ActionButtons 
-        onEdit={() => onEdit(event, 'Events')} 
+        onEdit={() => onEdit(event, 'card')} 
         onDelete={() => onDelete(event.id, 'Events')} 
         positionClass="top-3 right-3 scale-95" 
       />
@@ -117,11 +124,15 @@ export default function Events() {
   
   const [pageSettings, setPageSettings] = useState({
     header_title: 'ข่าวสารประชาสัมพันธ์',
-    header_subtitle: 'ติดตามข่าวสาร ประกาศสำคัญ และกิจกรรมต่างๆ ของภาควิชาฯ ได้ที่นี่', // 📌 เพิ่มตัวแปรคำอธิบายใต้หัวข้อหลัก
+    header_subtitle: '',
     latest_banner: 'ข่าวประชาสัมพันธ์ล่าสุด',
+    latest_banner_subtitle: '',
     academic_banner: 'ข่าวประชาสัมพันธ์วิชาการ',
+    academic_banner_subtitle: '',
     activity_banner: 'ข่าวประชาสัมพันธ์กิจกรรม',
-    timeline_title: 'กำหนดการเร็วๆ นี้'
+    activity_banner_subtitle: '',
+    timeline_title: 'กำหนดการเร็วๆ นี้',
+    timeline_subtitle: ''
   });
 
   const [eventsData, setEventsData] = useState([]);
@@ -130,16 +141,13 @@ export default function Events() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalType, setModalType] = useState('Events'); 
+  const [showModal, setShowModal] = useState(false);
+  const [modalType, setModalType] = useState('card'); 
+  const [editBannerField, setEditBannerField] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   
   const [formData, setFormData] = useState({});
-
-  const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
-  const [settingsModalType, setSettingsModalType] = useState('header'); 
-  const [settingsForm, setSettingsForm] = useState({});
 
   const canManage = useMemo(() => {
     if (!user) return false;
@@ -181,43 +189,38 @@ export default function Events() {
     fetchData();
   }, []);
 
-  const handleOpenSettings = (type) => {
-    setSettingsModalType(type);
-    setSettingsForm(pageSettings);
-    setIsSettingsModalOpen(true);
+  const openBannerModal = (field) => {
+    setModalType('banner');
+    setEditBannerField(field);
+    setFormData({
+      title: pageSettings[field] || '',
+      subtitle: pageSettings[`${field}_subtitle`] || ''
+    });
+    setShowModal(true);
   };
 
-  const handleSaveSettings = async (e) => {
-    e.preventDefault();
-    setIsSaving(true);
-    try {
-      const { error } = await supabase.from('event_page_settings').upsert({ id: 1, ...settingsForm });
-      if (error) throw error;
-      setPageSettings(settingsForm);
-      setIsSettingsModalOpen(false);
-    } catch (err) {
-      alert('บันทึกการตั้งค่าไม่สำเร็จ');
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleOpenModal = (item = null, type = 'Events') => {
+  const openModal = (item = null, type = 'card') => {
     setModalType(type);
-    if (item) {
-      setFormData(item);
-    } else {
-      if (type === 'Events') {
+    
+    if (type === 'header') {
+      setFormData({
+        header_title: pageSettings.header_title || '',
+        header_subtitle: pageSettings.header_subtitle || ''
+      });
+    } else if (type === 'card') {
+      if (item) {
+        setFormData(item);
+      } else {
         setFormData({ id: '', category: 'กิจกรรม', date: '', end_date: '', title: '', description: '', image: '' });
+      }
+    } else if (type === 'timeline') {
+      if (item) {
+        setFormData(item);
       } else {
         setFormData({ id: '', short_date: '', title: '', theme: 'slate' });
       }
     }
-    setIsModalOpen(true);
-  };
-
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    setShowModal(true);
   };
 
   const handleImageUpload = async (e) => {
@@ -245,11 +248,33 @@ export default function Events() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    if (!formData.title) return alert("กรุณากรอกหัวข้อ");
+    if (!canManage) return;
     setIsSaving(true);
     
     try {
-      if (modalType === 'Events') {
+      if (modalType === 'header') {
+        const payload = {
+          id: 1,
+          header_title: formData.header_title,
+          header_subtitle: formData.header_subtitle
+        };
+        const { data, error } = await supabase.from('event_page_settings').upsert(payload, { onConflict: 'id' }).select();
+        if (error) throw error;
+        if (data && data.length > 0) setPageSettings(data[0]);
+      } 
+      else if (modalType === 'banner') {
+        const payload = {
+          id: 1,
+          [editBannerField]: formData.title,
+          [`${editBannerField}_subtitle`]: formData.subtitle
+        };
+        const { data, error } = await supabase.from('event_page_settings').upsert(payload, { onConflict: 'id' }).select();
+        if (error) throw error;
+        if (data && data.length > 0) setPageSettings(data[0]);
+      }
+      else if (modalType === 'card') {
+        if (!formData.title) { alert("กรุณากรอกหัวข้อ"); setIsSaving(false); return; }
+        
         const payload = {
           category: formData.category,
           date: formData.date,
@@ -268,7 +293,10 @@ export default function Events() {
           if (error) throw error;
           setEventsData([data[0], ...eventsData]);
         }
-      } else {
+      } 
+      else if (modalType === 'timeline') {
+        if (!formData.title) { alert("กรุณากรอกหัวข้อ"); setIsSaving(false); return; }
+
         const payload = {
           short_date: formData.short_date,
           title: formData.title,
@@ -285,7 +313,8 @@ export default function Events() {
           setTimelineData([...timelineData, data[0]]);
         }
       }
-      setIsModalOpen(false);
+      
+      setShowModal(false);
     } catch (error) {
       console.error(error);
       alert('เกิดข้อผิดพลาดในการบันทึกข้อมูล');
@@ -299,7 +328,6 @@ export default function Events() {
     try {
       const table = type === 'Events' ? 'events' : 'timelines';
       const { error } = await supabase.from(table).delete().eq('id', id);
-      
       if (error) throw error;
 
       if (type === 'Events') {
@@ -341,14 +369,13 @@ export default function Events() {
         <FadeInSection delay="0.1s">
           <div className="text-center max-w-4xl mx-auto pt-2 pb-6 relative group">
             {canManage && (
-              <ActionButtons onEdit={() => handleOpenSettings('header')} positionClass="-top-2 right-0 md:-right-8" hideDelete={true} />
+              <ActionButtons onEdit={() => openModal(null, 'header')} positionClass="-top-2 right-0 md:-right-8" hideDelete={true} />
             )}
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold mb-4 tracking-tight leading-[1.2] text-transparent bg-clip-text bg-gradient-to-r from-slate-900 via-purple-800 to-rose-600 drop-shadow-sm">
-              {pageSettings.header_title}
+              {pageSettings.header_title || 'ข่าวสารประชาสัมพันธ์'}
             </h1>
-            {/* 📌 เพิ่มส่วนแสดงผลคำอธิบายใต้หัวข้อหลัก */}
             {pageSettings.header_subtitle && (
-              <p className="font-medium text-slate-600 text-lg md:text-xl leading-relaxed mx-auto max-w-2xl whitespace-pre-line">
+              <p className="font-medium text-slate-600 text-lg md:text-xl leading-relaxed mx-auto max-w-2xl px-6 whitespace-pre-line">
                 {pageSettings.header_subtitle}
               </p>
             )}
@@ -360,26 +387,19 @@ export default function Events() {
             
             {latestEvent && (
                 <FadeInSection delay="0.2s">
-                <div className="mb-6 flex items-center gap-3 w-full group relative">
-                  <div className="flex-1 w-full">
+                {/* 📌 แบนเนอร์ข่าวล่าสุด */}
+                <div className="mb-6 flex items-start gap-3 w-full justify-center">
+                  <div className="flex flex-col items-center">
                     <SectionBanner text={pageSettings.latest_banner || 'ข่าวประชาสัมพันธ์ล่าสุด'} variant="exam" />
+                    {pageSettings.latest_banner_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageSettings.latest_banner_subtitle}</p>}
                   </div>
-                  {canManage && (
-                    <button 
-                      type="button" 
-                      onClick={() => { setSettingsModalType('latest_banner'); setSettingsForm(pageSettings); setIsSettingsModalOpen(true); }}
-                      className="p-2.5 bg-white text-slate-500 rounded-xl hover:bg-purple-100 hover:text-purple-600 transition shadow-sm border border-slate-200 shrink-0 mb-8 md:mb-12"
-                      title="แก้ไขข้อความแบนเนอร์"
-                    >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-                    </button>
-                  )}
+                  {canManage && <BannerEditBtn onClick={() => openBannerModal('latest_banner')} className="mt-2 md:mt-4" />}
                 </div>
 
                 <div className={`flex flex-col md:flex-row w-full ${bentoGlass} relative`}>
                     {canManage && (
                       <ActionButtons 
-                        onEdit={() => handleOpenModal(latestEvent, 'Events')} 
+                        onEdit={() => openModal(latestEvent, 'card')} 
                         onDelete={() => handleDelete(latestEvent.id, 'Events')} 
                         positionClass="top-4 right-4 scale-95" 
                       />
@@ -406,7 +426,7 @@ export default function Events() {
                   <input type="text" placeholder="ค้นหาประกาศ ข่าวสาร หรือกิจกรรม..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="w-full pl-12 pr-4 py-3 bg-transparent focus:outline-none text-slate-700 font-medium" />
                 </div>
                 {canManage && (
-                  <button onClick={() => handleOpenModal(null, 'Events')} className="w-full sm:w-auto px-6 py-3 bg-slate-900 text-white rounded-xl text-xs font-bold shadow-md hover:bg-purple-700 whitespace-nowrap transition-colors flex items-center justify-center gap-2">
+                  <button onClick={() => openModal(null, 'card')} className="w-full sm:w-auto px-6 py-3 bg-slate-900 text-white rounded-xl text-xs font-bold shadow-md hover:bg-purple-700 whitespace-nowrap transition-colors flex items-center justify-center gap-2">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v16m8-8H4"></path></svg>
                     เพิ่มข่าวใหม่
                   </button>
@@ -415,48 +435,34 @@ export default function Events() {
             </FadeInSection>
 
             <FadeInSection delay="0.3s">
-              <div className="mb-6 flex items-center gap-3 w-full group relative">
-                <div className="flex-1 w-full">
-                  <SectionBanner text={pageSettings.academic_banner} variant="website" />
+              {/* 📌 แบนเนอร์ข่าววิชาการ */}
+              <div className="mb-6 flex items-start gap-3 w-full justify-center">
+                <div className="flex flex-col items-center">
+                  <SectionBanner text={pageSettings.academic_banner || 'ข่าวประชาสัมพันธ์วิชาการ'} variant="website" />
+                  {pageSettings.academic_banner_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageSettings.academic_banner_subtitle}</p>}
                 </div>
-                {canManage && (
-                  <button 
-                    type="button" 
-                    onClick={() => { setSettingsModalType('academic_banner'); setSettingsForm(pageSettings); setIsSettingsModalOpen(true); }}
-                    className="p-2.5 bg-white text-slate-500 rounded-xl hover:bg-purple-100 hover:text-purple-600 transition shadow-sm border border-slate-200 shrink-0 mb-8 md:mb-12"
-                    title="แก้ไขข้อความแบนเนอร์"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-                  </button>
-                )}
+                {canManage && <BannerEditBtn onClick={() => openBannerModal('academic_banner')} className="mt-2 md:mt-4" />}
               </div>
               <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <AnimatePresence mode="popLayout">
-                  {academicEvents.map(event => <EventCard key={event.id} event={event} isAdmin={canManage} onEdit={handleOpenModal} onDelete={handleDelete}/>)}
+                  {academicEvents.map(event => <EventCard key={event.id} event={event} isAdmin={canManage} onEdit={openModal} onDelete={handleDelete}/>)}
                 </AnimatePresence>
                 {academicEvents.length === 0 && <p className="text-slate-500 text-sm">ไม่มีข่าววิชาการในขณะนี้</p>}
               </motion.div>
             </FadeInSection>
 
             <FadeInSection delay="0.4s">
-              <div className="mb-6 flex items-center gap-3 w-full group relative">
-                <div className="flex-1 w-full">
-                  <SectionBanner text={pageSettings.activity_banner} variant="calendar" />
+              {/* 📌 แบนเนอร์ข่าวกิจกรรม */}
+              <div className="mb-6 flex items-start gap-3 w-full justify-center">
+                <div className="flex flex-col items-center">
+                  <SectionBanner text={pageSettings.activity_banner || 'ข่าวประชาสัมพันธ์กิจกรรม'} variant="calendar" />
+                  {pageSettings.activity_banner_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageSettings.activity_banner_subtitle}</p>}
                 </div>
-                {canManage && (
-                  <button 
-                    type="button" 
-                    onClick={() => { setSettingsModalType('activity_banner'); setSettingsForm(pageSettings); setIsSettingsModalOpen(true); }}
-                    className="p-2.5 bg-white text-slate-500 rounded-xl hover:bg-purple-100 hover:text-purple-600 transition shadow-sm border border-slate-200 shrink-0 mb-8 md:mb-12"
-                    title="แก้ไขข้อความแบนเนอร์"
-                  >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-                  </button>
-                )}
+                {canManage && <BannerEditBtn onClick={() => openBannerModal('activity_banner')} className="mt-2 md:mt-4" />}
               </div>
               <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <AnimatePresence mode="popLayout">
-                  {activityEvents.map(event => <EventCard key={event.id} event={event} isAdmin={canManage} onEdit={handleOpenModal} onDelete={handleDelete}/>)}
+                  {activityEvents.map(event => <EventCard key={event.id} event={event} isAdmin={canManage} onEdit={openModal} onDelete={handleDelete}/>)}
                 </AnimatePresence>
                 {activityEvents.length === 0 && <p className="text-slate-500 text-sm">ไม่มีข่าวกิจกรรมในขณะนี้</p>}
               </motion.div>
@@ -468,19 +474,21 @@ export default function Events() {
               
               <div className={`p-8 ${miniBentoGlass} relative`}>
                 
-                {canManage && <ActionButtons onEdit={() => { setSettingsModalType('timeline_title'); setSettingsForm(pageSettings); setIsSettingsModalOpen(true); }} positionClass="top-4 right-4" hideDelete={true} />}
+                {/* 📌 ปุ่มแก้แบนเนอร์ไทม์ไลน์ */}
+                {canManage && <ActionButtons onEdit={() => openBannerModal('timeline')} positionClass="top-4 right-4" hideDelete={true} />}
 
-                <div className="flex items-center justify-between mb-8 pb-4 border-b border-slate-200/60 pr-10">
+                <div className="flex flex-col mb-8 pb-4 border-b border-slate-200/60 pr-10">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-800 border border-slate-200 shadow-sm">
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                     </div>
-                    <h3 className="text-[18px] font-extrabold text-slate-900 leading-snug">{pageSettings.timeline_title}</h3>
+                    <h3 className="text-[18px] font-extrabold text-slate-900 leading-snug">{pageSettings.timeline_title || 'กำหนดการเร็วๆ นี้'}</h3>
                   </div>
+                  {pageSettings.timeline_subtitle && <p className="text-xs text-slate-500 mt-2 font-medium whitespace-pre-line">{pageSettings.timeline_subtitle}</p>}
                 </div>
                 
                 {canManage && (
-                  <button onClick={() => handleOpenModal(null, 'Calendar')} className="w-full mb-6 px-3 py-2.5 bg-white text-purple-600 rounded-xl text-xs font-bold hover:bg-purple-50 transition-colors shadow-sm border border-slate-200 border-dashed flex justify-center">
+                  <button onClick={() => openModal(null, 'timeline')} className="w-full mb-6 px-3 py-2.5 bg-white text-purple-600 rounded-xl text-xs font-bold hover:bg-purple-50 transition-colors shadow-sm border border-slate-200 border-dashed flex justify-center">
                     + เพิ่มกำหนดการ
                   </button>
                 )}
@@ -498,8 +506,8 @@ export default function Events() {
                       
                       {canManage && (
                         <ActionButtons 
-                          onEdit={() => handleOpenModal(item, 'Calendar')} 
-                          onDelete={() => handleDelete(item.id, 'Calendar')} 
+                          onEdit={() => openModal(item, 'timeline')} 
+                          onDelete={() => handleDelete(item.id, 'timelines')} 
                           positionClass="-top-1 -right-2 scale-75" 
                         />
                       )}
@@ -518,95 +526,62 @@ export default function Events() {
       </div>
 
       <AnimatePresence>
-      {isSettingsModalOpen && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <motion.form 
-            onSubmit={handleSaveSettings}
-            initial={{ opacity: 0, scale: 0.95 }} 
-            animate={{ opacity: 1, scale: 1 }} 
-            exit={{ opacity: 0, scale: 0.95 }} 
-            className="bg-white rounded-[2rem] w-full max-w-xl flex flex-col shadow-2xl"
-          >
-            <div className="px-6 py-5 border-b border-slate-100 flex justify-between items-center shrink-0">
-              <h2 className="text-xl font-extrabold text-slate-800">✏️ แก้ไขข้อความหน้าเว็บ</h2>
-              <button type="button" onClick={() => setIsSettingsModalOpen(false)} className="text-slate-400 hover:text-slate-700 font-bold text-xl p-2 rounded-full hover:bg-slate-100 transition-colors">✕</button>
-            </div>
-            
-            <div className="p-6 space-y-4">
-              {settingsModalType === 'header' && (
-                <>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">หัวข้อหลักเว็บ</label>
-                    <input type="text" value={settingsForm.header_title || ''} onChange={e => setSettingsForm({...settingsForm, header_title: e.target.value})} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm" />
-                  </div>
-                  {/* 📌 เพิ่มช่องกรอกแก้ไขคำอธิบายใต้หัวข้อหลักใน Modal */}
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">คำอธิบายใต้หัวข้อหลัก</label>
-                    <textarea rows="3" value={settingsForm.header_subtitle || ''} onChange={e => setSettingsForm({...settingsForm, header_subtitle: e.target.value})} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm" placeholder="พิมพ์คำอธิบาย..." />
-                  </div>
-                </>
-              )}
-              {settingsModalType === 'latest_banner' && (
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">ชื่อแบนเนอร์ข่าวล่าสุด</label>
-                  <input type="text" value={settingsForm.latest_banner || ''} onChange={e => setSettingsForm({...settingsForm, latest_banner: e.target.value})} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm" />
-                </div>
-              )}
-              {settingsModalType === 'academic_banner' && (
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">ชื่อแบนเนอร์ข่าววิชาการ</label>
-                  <input type="text" value={settingsForm.academic_banner || ''} onChange={e => setSettingsForm({...settingsForm, academic_banner: e.target.value})} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm" />
-                </div>
-              )}
-              {settingsModalType === 'activity_banner' && (
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">ชื่อแบนเนอร์ข่าวกิจกรรม</label>
-                  <input type="text" value={settingsForm.activity_banner || ''} onChange={e => setSettingsForm({...settingsForm, activity_banner: e.target.value})} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm" />
-                </div>
-              )}
-              {settingsModalType === 'timeline_title' && (
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">หัวข้อกระดานกำหนดการ</label>
-                  <input type="text" value={settingsForm.timeline_title || ''} onChange={e => setSettingsForm({...settingsForm, timeline_title: e.target.value})} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm" />
-                </div>
-              )}
-            </div>
-
-            <div className="px-6 py-5 border-t border-slate-100 flex justify-end gap-3 bg-slate-50 shrink-0 rounded-b-[2rem]">
-              <button type="button" onClick={() => setIsSettingsModalOpen(false)} disabled={isSaving} className="px-5 py-2.5 rounded-full text-slate-600 font-bold hover:bg-slate-200 transition-colors text-sm border border-transparent hover:border-slate-300">ยกเลิก</button>
-              <button type="submit" disabled={isSaving} className="px-6 py-2.5 rounded-full bg-purple-600 text-white font-bold hover:bg-purple-700 shadow-md transition-colors text-sm">
-                {isSaving ? 'กำลังบันทึก...' : 'บันทึกข้อมูล'}
-              </button>
-            </div>
-          </motion.form>
-        </div>
-      )}
-      </AnimatePresence>
-
-      <AnimatePresence>
-      {isModalOpen && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+      {showModal && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowModal(false)} />
+          
           <motion.form 
             onSubmit={handleSave}
-            initial={{ opacity: 0, scale: 0.95 }} 
-            animate={{ opacity: 1, scale: 1 }} 
-            exit={{ opacity: 0, scale: 0.95 }} 
-            className="bg-white rounded-[2rem] w-full max-w-xl flex flex-col max-h-[90vh] overflow-hidden shadow-2xl"
+            initial={{ opacity: 0, scale: 0.95, y: 10 }} 
+            animate={{ opacity: 1, scale: 1, y: 0 }} 
+            exit={{ opacity: 0, scale: 0.95, y: 10 }} 
+            className="relative z-10 bg-white rounded-[2rem] w-full max-w-xl flex flex-col max-h-[90vh] overflow-hidden shadow-2xl border border-slate-100"
           >
             <div className="px-6 py-5 border-b border-slate-100 flex justify-between items-center shrink-0">
               <h2 className="text-xl font-extrabold text-slate-800">
-                {formData.id ? '✏️ แก้ไขข้อมูล' : '✨ เพิ่มข้อมูลใหม่'} ({modalType === 'Events' ? 'ข่าวสาร' : 'กำหนดการ'})
+                {modalType === 'header' ? '✏️ แก้ไขข้อความส่วนหัวเว็บ' : 
+                 modalType === 'banner' ? '✏️ แก้ไขแบนเนอร์' : 
+                 formData.id ? '✏️ แก้ไขข้อมูล' : '✨ เพิ่มข้อมูลใหม่'}
               </h2>
-              <button type="button" onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-slate-700 font-bold text-xl p-2 rounded-full hover:bg-slate-100 transition-colors">✕</button>
+              <button type="button" onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-700 font-bold text-xl p-2 rounded-full hover:bg-slate-100 transition-colors">✕</button>
             </div>
             
             <div className="p-6 overflow-y-auto flex-1 space-y-4">
               
-              {modalType === 'Events' && (
+              {/* 📌 ฟอร์มส่วนหัวเว็บ */}
+              {modalType === 'header' && (
+                <>
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-700 mb-1">หัวข้อหลักเว็บ</label>
+                    <input type="text" value={formData.header_title || ''} onChange={e => setFormData({...formData, header_title: e.target.value})} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-purple-500" />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-700 mb-1">คำอธิบายหน้าเว็บ (กด Enter เพื่อเว้นบรรทัดได้)</label>
+                    <textarea rows="3" value={formData.header_subtitle || ''} onChange={e => setFormData({...formData, header_subtitle: e.target.value})} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm whitespace-pre-line focus:outline-none focus:border-purple-500" />
+                  </div>
+                </>
+              )}
+
+              {/* 📌 ฟอร์มส่วนแก้ไขแบนเนอร์ */}
+              {modalType === 'banner' && (
+                <>
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-600 mb-1">ชื่อแบรนด์เนอร์</label>
+                    <input type="text" value={formData.title || ''} onChange={(e) => setFormData({...formData, title: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 text-sm" />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-bold text-slate-600 mb-1">คำอธิบายแบรนด์เนอร์ (กด Enter ขึ้นบรรทัดใหม่ได้ - เว้นว่างได้)</label>
+                    <textarea rows="3" value={formData.subtitle || ''} onChange={(e) => setFormData({...formData, subtitle: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 text-sm whitespace-pre-line"></textarea>
+                  </div>
+                </>
+              )}
+
+              {/* 📌 ฟอร์มสำหรับการ์ดข่าวสาร */}
+              {modalType === 'card' && (
                 <>
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 mb-1">หมวดหมู่</label>
-                    <select name="category" value={formData.category} onChange={handleChange} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-medium">
+                    <select name="category" value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:border-purple-500">
                       <option value="กิจกรรม">กิจกรรม</option>
                       <option value="วิชาการ">วิชาการ</option>
                     </select>
@@ -614,22 +589,23 @@ export default function Events() {
                   <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-[11px] font-bold text-slate-700 mb-1">วันเริ่มต้น *</label>
-                        <input type="date" name="date" required value={formData.date || ''} onChange={handleChange} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm" />
+                        <input type="date" name="date" required value={formData.date || ''} onChange={(e) => setFormData({ ...formData, date: e.target.value })} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-purple-500" />
                       </div>
                       <div>
                         <label className="block text-[11px] font-bold text-slate-700 mb-1">วันสิ้นสุด (ไม่บังคับ)</label>
-                        <input type="date" name="end_date" value={formData.end_date || ''} onChange={handleChange} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm" />
+                        <input type="date" name="end_date" value={formData.end_date || ''} onChange={(e) => setFormData({ ...formData, end_date: e.target.value })} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-purple-500" />
                       </div>
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 mb-1">หัวข้อข่าว *</label>
-                    <input type="text" name="title" required value={formData.title || ''} onChange={handleChange} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm" placeholder="หัวข้อข่าวสาร..." />
+                    <input type="text" name="title" required value={formData.title || ''} onChange={(e) => setFormData({ ...formData, title: e.target.value })} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-purple-500" placeholder="หัวข้อข่าวสาร..." />
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 mb-1">รายละเอียด</label>
-                    <textarea name="description" value={formData.description || ''} onChange={handleChange} rows="4" className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm placeholder-slate-300" placeholder="รายละเอียดเนื้อหา..."></textarea>
+                    <textarea name="description" value={formData.description || ''} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows="4" className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm placeholder-slate-300 focus:outline-none focus:border-purple-500" placeholder="รายละเอียดเนื้อหา..."></textarea>
                   </div>
                   
+                  {/* 📌 อัปเดตคำอธิบายขนาดรูปภาพ 4:3 */}
                   <div className="border border-slate-200 p-4 rounded-xl bg-slate-50">
                     <div className="flex justify-between items-end mb-2">
                        <label className="block text-[11px] font-bold text-slate-700">อัปโหลดรูปภาพหน้าปก</label>
@@ -640,6 +616,11 @@ export default function Events() {
                     <input type="file" accept="image/*" onChange={handleImageUpload} disabled={isUploading} className="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 transition-colors mt-2" />
                     {isUploading && <p className="text-sm font-bold text-purple-600 mt-2 animate-pulse">กำลังอัปโหลดรูปภาพ...</p>}
                     
+                    <div className="mt-3">
+                       <label className="text-[11px] font-bold text-slate-600">หรือวางลิงก์รูปภาพ (URL)</label>
+                       <input type="url" value={formData.image || ''} onChange={(e) => setFormData({...formData, image: e.target.value})} className="w-full mt-1 p-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-purple-500" placeholder="https://..." />
+                    </div>
+
                     {formData.image && (
                       <div className="mt-4 pt-4 border-t border-slate-200">
                         <p className="text-[11px] font-bold text-slate-400 mb-2">รูปภาพปัจจุบัน:</p>
@@ -650,16 +631,17 @@ export default function Events() {
                 </>
               )}
 
-              {modalType === 'Calendar' && (
+              {/* 📌 ฟอร์มสำหรับไทม์ไลน์กำหนดการ */}
+              {modalType === 'timeline' && (
                 <>
                   <div className="grid grid-cols-2 gap-4">
                       <div>
                         <label className="block text-[11px] font-bold text-slate-700 mb-1">วันที่ (เลือกจากปฏิทิน)</label>
-                        <input type="date" name="short_date" required value={formData.short_date || ''} onChange={handleChange} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm" />
+                        <input type="date" name="short_date" required value={formData.short_date || ''} onChange={(e) => setFormData({ ...formData, short_date: e.target.value })} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-purple-500" />
                       </div>
                       <div>
                         <label className="block text-[11px] font-bold text-slate-700 mb-1">ความสำคัญ (สีบอกสถานะ)</label>
-                        <select name="theme" value={formData.theme || 'slate'} onChange={handleChange} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-medium">
+                        <select name="theme" value={formData.theme || 'slate'} onChange={(e) => setFormData({ ...formData, theme: e.target.value })} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:border-purple-500">
                           <option value="slate">🔘 ปกติ (สีเทา)</option>
                           <option value="rose">🔴 งานสำคัญ (สีแดง)</option>
                         </select>
@@ -667,14 +649,14 @@ export default function Events() {
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 mb-1">ชื่อกำหนดการ / กิจกรรม *</label>
-                    <input type="text" name="title" required value={formData.title || ''} onChange={handleChange} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm" placeholder="เช่น วันลงทะเบียนเรียน..." />
+                    <input type="text" name="title" required value={formData.title || ''} onChange={(e) => setFormData({ ...formData, title: e.target.value })} className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-purple-500" placeholder="เช่น วันลงทะเบียนเรียน..." />
                   </div>
                 </>
               )}
             </div>
 
             <div className="px-6 py-5 border-t border-slate-100 flex justify-end gap-3 bg-slate-50 shrink-0">
-              <button type="button" onClick={() => setIsModalOpen(false)} disabled={isSaving || isUploading} className="px-5 py-2.5 rounded-full text-slate-600 font-bold hover:bg-slate-200 transition-colors text-sm border border-transparent hover:border-slate-300">ยกเลิก</button>
+              <button type="button" onClick={() => setShowModal(false)} disabled={isSaving || isUploading} className="px-5 py-2.5 rounded-full text-slate-600 font-bold hover:bg-slate-200 transition-colors text-sm border border-transparent hover:border-slate-300">ยกเลิก</button>
               <button type="submit" disabled={isSaving || isUploading} className="px-6 py-2.5 rounded-full bg-purple-600 text-white font-bold hover:bg-purple-700 shadow-md transition-colors flex items-center gap-2 text-sm">
                 {isSaving && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>}
                 {isSaving ? 'กำลังบันทึก...' : 'บันทึกข้อมูล'}

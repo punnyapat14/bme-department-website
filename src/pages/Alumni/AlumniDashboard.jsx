@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { AuroraBackground, SectionBanner } from '../../components/ThemeElements';
+import { AuroraBackground, SectionBanner, CloudLoader } from '../../components/ThemeElements';
 import { useAuth } from '../../contexts/AuthContext'; // ดึง user ปัจจุบัน
 import { supabase } from '../../supabaseClient';
 

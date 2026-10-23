@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AuroraBackground, SectionBanner } from '../components/ThemeElements';
+import { AuroraBackground, SectionBanner, CloudLoader } from "../components/ThemeElements";
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from "../supabaseClient";
 
@@ -453,21 +453,17 @@ export default function Shop() {
           </div>
 
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[1, 2, 3].map((n) => (
-                <div key={n} className="rounded-[2rem] bg-slate-100 h-96 animate-pulse" />
-              ))}
-            </div>
-          ) : visibleProducts.length === 0 ? (
-            <div className="text-center py-16">
-              <p className="text-5xl mb-4">🛍️</p>
-              <p className="text-lg font-black text-slate-800">ไม่มีรายการสินค้า</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {visibleProducts.map((p) => {
-                const style = CAT_STYLE[p.category] || CAT_STYLE['อื่นๆ'];
-                const isClosed = p.status === 'closed';
+  <CloudLoader />
+) : visibleProducts.length === 0 ? (
+  <div className="text-center py-16">
+    <p className="text-5xl mb-4">🛍️</p>
+    <p className="text-lg font-black text-slate-800">ไม่มีรายการสินค้า</p>
+  </div>
+) : (
+  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+    {visibleProducts.map((p) => {
+      const style = CAT_STYLE[p.category] || CAT_STYLE['อื่นๆ'];
+      const isClosed = p.status === 'closed';
 
                 return (
                   <motion.div key={p.id} layout whileHover={{ y: -6 }} className={`relative rounded-[2rem] bg-white border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden flex flex-col ${!p.is_visible ? 'opacity-60 grayscale-[30%]' : ''}`}>

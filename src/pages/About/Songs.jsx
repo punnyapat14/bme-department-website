@@ -2,20 +2,26 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 // 📌 ดึง Component แสงออโรร่าและแบนเนอร์มาจากไฟล์ส่วนกลาง
-import { AuroraBackground, SectionBanner } from '../../components/ThemeElements';
+import { AuroraBackground, SectionBanner, CloudLoader } from '../../components/ThemeElements';
 
 // 📌 ดึงข้อมูลผู้ใช้จาก AuthContext
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../supabaseClient'; 
 
-// รูปภาพเริ่มต้น (Fallback)
+// 📌 รูปภาพโลโก้
 import imgKmutnbSeal from '../../assets/Symbol/KMUTNB_Logo.png';
 import imgAppliedScience from '../../assets/Symbol/AppliedScience_Logo.png';
+import imgImi from '../../assets/Symbol/IMI_Logo.png';
 
-// 🛠️ Helper: จัดการรูปภาพโลโก้
+// 🛠️ Helper: จัดการรูปภาพโลโก้จาก Dropdown หรือ Category
 const getIconImage = (url, category) => {
-  if (url && url.trim() !== "") return url.trim();
+  if (url === 'logo_uni') return imgKmutnbSeal;
+  if (url === 'logo_fac') return imgAppliedScience;
+  if (url === 'logo_dept') return imgImi;
+  
+  // ค่าเริ่มต้นถ้าไม่ได้เลือก
   if (category === 'faculty') return imgAppliedScience;
+  if (category === 'department') return imgImi;
   return imgKmutnbSeal;
 };
 
@@ -60,12 +66,12 @@ const FadeInSection = ({ children, delay = "0s", className = "" }) => {
 };
 
 // ==========================================
-// 📌 ปุ่มแก้ไข (Edit / Delete) มาตรฐาน
+// 📌 ปุ่มแก้ไข (Edit / Delete) มาตรฐาน (อัปเดตสีเทา)
 // ==========================================
 const ActionButtons = ({ onEdit, onDelete, positionClass = "top-3 right-3" }) => (
   <div className={`absolute ${positionClass} flex gap-2 z-30`}>
     {onEdit && (
-      <button type="button" onClick={onEdit} className="p-1.5 bg-blue-500 text-white rounded-lg shadow-md hover:bg-blue-600 transition-colors">
+      <button type="button" onClick={onEdit} className="p-1.5 bg-[#a2abb3] text-white rounded-lg shadow-md hover:bg-slate-600 transition-colors">
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
       </button>
     )}
@@ -77,7 +83,7 @@ const ActionButtons = ({ onEdit, onDelete, positionClass = "top-3 right-3" }) =>
   </div>
 );
 
-// 🔘 📌 ปุ่มแก้ไขแบนเนอร์ (สีขาวขอบเทา วางข้างๆ แบนเนอร์)
+// 🔘 📌 ปุ่มแก้ไขแบนเนอร์ 
 const BannerEditBtn = ({ onClick, className = "" }) => (
   <button type="button" onClick={onClick} className={`flex-shrink-0 z-30 p-2.5 bg-white border border-slate-200 text-slate-500 rounded-xl shadow-sm hover:bg-slate-50 hover:text-purple-600 transition-all active:scale-95 ${className}`}>
     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
@@ -101,10 +107,9 @@ export default function Songs() {
   const [showModal, setShowModal] = useState(false);
   const [modalType, setModalType] = useState('song'); 
   const [editingItem, setEditingItem] = useState(null);
-  const [editBannerField, setEditBannerField] = useState(''); // 📌 ระบุคีย์ของแบนเนอร์ที่ต้องการแก้
+  const [editBannerField, setEditBannerField] = useState(''); 
   const [formData, setFormData] = useState({});
   const [submitting, setSubmitting] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
 
   // 🔒 ตรวจสอบสิทธิ์
   const canManageSongs = Boolean(
@@ -173,28 +178,6 @@ export default function Songs() {
       subtitle: pageContent[`${field}_subtitle`] || ''
     });
     setShowModal(true);
-  };
-
-  // 📌 ฟังก์ชันจัดการการอัปโหลดรูปภาพ
-  const handleImageUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
-    setIsUploading(true);
-    const fileExt = file.name.split('.').pop();
-    const fileName = `song_icon_${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
-    const filePath = `songs/${fileName}`; 
-
-    try {
-      const { error: uploadError } = await supabase.storage.from('EVENT').upload(filePath, file);
-      if (uploadError) throw uploadError;
-      const { data } = supabase.storage.from('EVENT').getPublicUrl(filePath);
-      setFormData({ ...formData, image_url: data.publicUrl });
-    } catch (error) {
-      alert('อัปโหลดรูปภาพไม่สำเร็จ');
-    } finally {
-      setIsUploading(false);
-    }
   };
 
   // 📌 ฟังก์ชันบันทึกข้อมูล
@@ -276,10 +259,11 @@ export default function Songs() {
   };
 
   // แยกหมวดหมู่เพลง
-  const { universitySongs, facultySongs } = useMemo(() => {
+  const { universitySongs, facultySongs, departmentSongs } = useMemo(() => {
     return {
       universitySongs: songsList.filter(s => String(s.category || '').trim().toLowerCase() === 'university'),
-      facultySongs: songsList.filter(s => String(s.category || '').trim().toLowerCase() === 'faculty')
+      facultySongs: songsList.filter(s => String(s.category || '').trim().toLowerCase() === 'faculty'),
+      departmentSongs: songsList.filter(s => String(s.category || '').trim().toLowerCase() === 'department')
     };
   }, [songsList]);
 
@@ -420,6 +404,34 @@ export default function Songs() {
                 ) : <p className="text-center text-slate-500 py-10 font-medium">ยังไม่มีข้อมูลเพลงในหมวดหมู่นี้</p>}
               </FadeInSection>
             </div>
+
+            {/* ---------------- บทเพลงภาควิชา (เพิ่มใหม่) ---------------- */}
+            <div className={sectionWrapperGlass}>
+              <FadeInSection delay="0.4s">
+                <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-10 max-w-5xl mx-auto w-full relative">
+                  
+                  <div className="flex-1 w-full flex justify-center items-start gap-3">
+                    <div className="flex flex-col items-center">
+                      <SectionBanner text={pageContent.sec_dept_title || 'บทเพลงประจำภาควิชา'} variant="website" />
+                      {pageContent.sec_dept_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageContent.sec_dept_subtitle}</p>}
+                    </div>
+                    {canManageSongs && <BannerEditBtn onClick={() => openBannerModal('sec_dept')} className="mt-2 md:mt-4" />}
+                  </div>
+
+                  {canManageSongs && (
+                    <button onClick={() => openModal('department', 'song')} className="px-5 py-2.5 bg-slate-900 text-white rounded-full text-sm font-bold shadow-md hover:bg-purple-700 shrink-0 flex items-center gap-2 transition-transform hover:-translate-y-0.5 md:absolute right-0 top-4">
+                      + เพิ่มเพลงภาควิชา
+                    </button>
+                  )}
+                </div>
+                
+                {departmentSongs.length > 0 ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-6xl mx-auto items-start">
+                    {departmentSongs.map(renderSongCard)}
+                  </div>
+                ) : <p className="text-center text-slate-500 py-10 font-medium">ยังไม่มีข้อมูลเพลงในหมวดหมู่นี้</p>}
+              </FadeInSection>
+            </div>
           </>
         )}
       </div>
@@ -484,6 +496,7 @@ export default function Songs() {
                       <select value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})} className="w-full mt-1 p-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-purple-500 bg-white">
                         <option value="university">บทเพลงมหาวิทยาลัย</option>
                         <option value="faculty">บทเพลงประจำคณะ</option>
+                        <option value="department">บทเพลงประจำภาควิชา</option>
                       </select>
                     </div>
                     <div>
@@ -502,35 +515,36 @@ export default function Songs() {
                     <textarea required rows="8" value={formData.lyrics || ''} onChange={e => setFormData({...formData, lyrics: e.target.value})} placeholder="วางเนื้อเพลงที่นี่..." className="w-full mt-1 p-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-purple-500" />
                   </div>
 
-                  {/* 📌 เพิ่มคำอธิบายขนาดรูปภาพตรงนี้ */}
+                  {/* 📌 เปลี่ยนฟอร์มอัปโหลดรูปภาพ เป็น Dropdown เลือกโลโก้ */}
                   <div className="border border-slate-200 p-4 rounded-xl bg-slate-50">
-                    <div className="flex justify-between items-end mb-2">
-                      <label className="block text-[11px] font-bold text-slate-700">โลโก้เพลง (อัปโหลด หรือ วางลิงก์รูป)</label>
-                      <span className="text-[10px] font-medium text-slate-500 bg-white px-2 py-1 rounded-md border border-slate-200 shadow-sm flex items-center gap-1">
-                        <span className="text-amber-500 text-[12px] leading-none">💡</span> แนะนำสัดส่วน 1:1 (ขนาด 400 x 400 px) พื้นหลังโปร่งใส
-                      </span>
-                    </div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-2">โลโก้ที่แสดงบนการ์ดเพลง</label>
+                    <select 
+                      value={formData.image_url || ''} 
+                      onChange={e => setFormData({...formData, image_url: e.target.value})} 
+                      className="w-full p-3 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-purple-500 bg-white"
+                    >
+                      <option value="">-- เลือกโลโก้ (ค่าเริ่มต้นจะอิงตามหมวดหมู่) --</option>
+                      <option value="logo_uni">โลโก้ มหาวิทยาลัย (มจพ.)</option>
+                      <option value="logo_fac">โลโก้ คณะวิทยาศาสตร์ประยุกต์</option>
+                      <option value="logo_dept">โลโก้ ภาควิชา (IMI)</option>
+                    </select>
                     
-                    <input type="file" accept="image/*" onChange={handleImageUpload} disabled={isUploading} className="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100 mt-2" />
-                    {isUploading && <p className="text-sm text-purple-600 mt-2 animate-pulse">กำลังอัปโหลดรูปภาพ...</p>}
-                    
-                    <div className="mt-3">
-                      <input type="url" value={formData.image_url || ''} onChange={(e) => setFormData({ ...formData, image_url: e.target.value })} placeholder="URL ของรูป (ถ้ามี)" className="w-full mt-1 p-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-purple-500" />
+                    <div className="mt-4 pt-4 border-t border-slate-200 flex justify-center">
+                      <img 
+                        src={getIconImage(formData.image_url, formData.category)} 
+                        alt="Preview" 
+                        className="h-16 w-16 object-contain rounded-full shadow-sm bg-white p-1" 
+                      />
                     </div>
-
-                    {formData.image_url && (
-                      <div className="mt-3 pt-3 border-t border-slate-200 flex justify-center">
-                        <img src={formData.image_url} alt="Preview" className="h-16 w-16 object-contain rounded-full shadow-sm bg-white p-1" />
-                      </div>
-                    )}
                   </div>
+
                 </div>
               )}
 
               <div className="flex justify-end gap-2 pt-4 border-t border-slate-100 mt-6 shrink-0">
-                <button type="button" onClick={() => setShowModal(false)} disabled={submitting || isUploading} className="px-5 py-2.5 rounded-full text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">ยกเลิก</button>
-                <button type="submit" disabled={submitting || isUploading} className="px-8 py-2.5 rounded-full text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 transition-colors flex items-center gap-2 shadow-md">
-                  {(submitting || isUploading) && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>}
+                <button type="button" onClick={() => setShowModal(false)} disabled={submitting} className="px-5 py-2.5 rounded-full text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">ยกเลิก</button>
+                <button type="submit" disabled={submitting} className="px-8 py-2.5 rounded-full text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 disabled:opacity-50 transition-colors flex items-center gap-2 shadow-md">
+                  {submitting && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>}
                   บันทึกข้อมูล
                 </button>
               </div>

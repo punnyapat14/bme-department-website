@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { AuroraBackground, SectionBanner } from '../../components/ThemeElements';
+import { AuroraBackground, SectionBanner, CloudLoader } from '../../components/ThemeElements';
 import ThailandAlumniMap from '../../components/ThailandAlumniMap';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../supabaseClient';

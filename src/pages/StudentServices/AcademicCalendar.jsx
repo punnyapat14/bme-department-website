@@ -1,9 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from "../../supabaseClient";
-
-// 📌 นำเข้า Component พื้นหลังและแบนเนอร์จาก ThemeElements
-import { AuroraBackground, SectionBanner } from "../../components/ThemeElements";
+import { AuroraBackground, SectionBanner, CloudLoader } from '../../components/ThemeElements';
 import { useAuth } from "../../contexts/AuthContext";
 
 // ==========================================
@@ -43,7 +41,7 @@ const FadeInSection = ({ children, delay = "0s", className = "" }) => {
 };
 
 // ==========================================
-// 📌 ปุ่มแก้ไข (Edit / Delete) มาตรฐาน (แสดงตลอดเวลา)
+// 📌 ปุ่มแก้ไข (Edit / Delete) มาตรฐาน
 // ==========================================
 const ActionButtons = ({ onEdit, onDelete, positionClass = "top-3 right-3" }) => (
   <div className={`absolute ${positionClass} flex gap-2 z-30`}>
@@ -60,7 +58,13 @@ const ActionButtons = ({ onEdit, onDelete, positionClass = "top-3 right-3" }) =>
   </div>
 );
 
-// 📌 ฐานข้อมูลจะอ่านฟิลด์พิมพ์เล็ก (activitytype) ต้องแก้ให้ตรงกัน
+// 🔘 📌 ปุ่มแก้ไขแบนเนอร์ (สีขาวขอบเทา วางข้างๆ แบนเนอร์)
+const BannerEditBtn = ({ onClick, className = "" }) => (
+  <button type="button" onClick={onClick} className={`flex-shrink-0 z-30 p-2.5 bg-white border border-slate-200 text-slate-500 rounded-xl shadow-sm hover:bg-slate-50 hover:text-purple-600 transition-all active:scale-95 ${className}`}>
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+  </button>
+);
+
 const EMPTY_FORM = {
   id: '',
   category: 'academic',
@@ -71,7 +75,6 @@ const EMPTY_FORM = {
   theme: 'purple'
 };
 
-// 🛠️ Helper: แปลงรูปแบบวันที่ที่เลือกจาก Date Picker (YYYY-MM-DD) ให้แสดงผลเป็นภาษาไทยสวยงาม
 const formatDateTH = (dateStr) => {
   if (!dateStr) return '';
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
@@ -81,7 +84,6 @@ const formatDateTH = (dateStr) => {
   return dateStr;
 };
 
-// 🛠️ Helper: ดึงตัวย่อเดือนออกมาจากวันที่อัตโนมัติ (เช่น นำค่า '2026-08-15' มาแปลงเป็น 'ส.ค.')
 const getShortMonthTH = (dateStr) => {
   if (!dateStr) return 'BME';
   if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
@@ -109,18 +111,16 @@ export default function AcademicCalendar() {
   const [loading, setLoading] = useState(true);
   const [activeSemester, setActiveSemester] = useState('1/2569');
 
-  // States สำหรับ Modal เพิ่ม/แก้ไข Event 
   const [showModal, setShowModal] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [submitting, setSubmitting] = useState(false);
 
-  // States สำหรับแก้ไขข้อความหน้าเว็บ (Page Settings)
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [settingsModalType, setSettingsModalType] = useState('header'); 
+  const [editBannerField, setEditBannerField] = useState('');
   const [settingsForm, setSettingsForm] = useState({});
 
-  // 🔒 ตรวจสอบสิทธิ์แบบครอบคลุม
   const canManageCalendar = Boolean(
     user && (
       ['admin', 'faculty', 'teacher', 'staff', 'instructor'].includes(String(user.role || user?.user_metadata?.role || '').toLowerCase()) ||
@@ -177,18 +177,23 @@ export default function AcademicCalendar() {
   const registrationList = useMemo(() => items.filter(i => i.category === 'registration' && i.semester === activeSemester), [items, activeSemester]);
   const activitiesList = useMemo(() => items.filter(i => i.category === 'activity'), [items]);
 
-  // 📌 ฟังก์ชันจัดการหน้าต่างแก้ไข Settings แบบแยกส่วน
   const openSettingsModal = (type) => {
     setSettingsModalType(type);
+    setSettingsForm(settings);
+    setShowSettingsModal(true);
+  };
+
+  // 📌 ฟังก์ชันเปิด Modal แก้ไขแบนเนอร์แยกอิสระ
+  const openBannerModal = (field) => {
+    setSettingsModalType('banner');
+    setEditBannerField(field); 
     setSettingsForm({
-      ...settings,
-      sec_calendar_title: settings.sec_calendar_title || 'กำหนดการและวันลงทะเบียน',
-      sec_activity_title: settings.sec_activity_title || 'ปฏิทินกิจกรรมนักศึกษา'
+      title: settings[`${field}_title`] || '',
+      subtitle: settings[`${field}_subtitle`] || ''
     });
     setShowSettingsModal(true);
   };
 
-  // 📌 จัดการข้อมูลกำหนดการ (Events) ลง Supabase
   const handleSaveEvent = async (e) => {
     e.preventDefault();
     if (!canManageCalendar) return;
@@ -200,7 +205,6 @@ export default function AcademicCalendar() {
         semester: formData.category !== 'activity' ? formData.semester : '-',
         date: formData.date,
         title: formData.title,
-        // เอา shortdate ออกไปเลย และแก้เป็นพิมพ์เล็กให้ตรงกับฐานข้อมูล
         activitytype: formData.category === 'activity' ? formData.activitytype : null,
         theme: formData.category === 'activity' ? formData.theme : null
       };
@@ -238,9 +242,20 @@ export default function AcademicCalendar() {
     if (!canManageCalendar) return;
     setSubmitting(true);
     try {
-      const { error } = await supabase.from('page_settings').upsert({ id: 1, ...settingsForm });
+      let payload = { id: 1 };
+      
+      // 📌 บันทึกแบนเนอร์
+      if (settingsModalType === 'banner') {
+        payload[`${editBannerField}_title`] = settingsForm.title;
+        payload[`${editBannerField}_subtitle`] = settingsForm.subtitle;
+      } else {
+        payload = { ...settingsForm };
+      }
+
+      const { data, error } = await supabase.from('page_settings').upsert(payload, { onConflict: 'id' }).select();
       if (error) throw error;
-      setSettings(settingsForm);
+      if (data && data.length > 0) setSettings(data[0]);
+      
       setShowSettingsModal(false);
     } catch (error) {
       alert('บันทึกข้อความหน้าเว็บไม่สำเร็จ');
@@ -277,19 +292,16 @@ export default function AcademicCalendar() {
         <FadeInSection delay="0.2s">
           <div className={`p-6 md:p-10 lg:p-12 mb-16 ${bentoGlass}`}>
 
-            <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-8">
-              <div className="flex-1 w-full flex items-center gap-2">
-                <div className="flex-1">
+            <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-8 relative">
+              <div className="flex-1 w-full flex justify-center items-start gap-3">
+                <div className="flex flex-col items-center">
                   <SectionBanner text={settings.sec_calendar_title || 'กำหนดการและวันลงทะเบียน'} variant="calendar" />
+                  {settings.sec_calendar_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{settings.sec_calendar_subtitle}</p>}
                 </div>
-                {canManageCalendar && (
-                  <button onClick={() => openSettingsModal('banners')} title="แก้ไขข้อความแบนเนอร์" className="p-2.5 bg-slate-100/80 text-slate-500 rounded-xl hover:bg-purple-100 hover:text-purple-600 transition shadow-sm border border-slate-200">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-                  </button>
-                )}
+                {canManageCalendar && <BannerEditBtn onClick={() => openBannerModal('sec_calendar')} className="mt-2 md:mt-4" />}
               </div>
               {canManageCalendar && (
-                <button onClick={() => { setEditingItem(null); setFormData({ ...EMPTY_FORM, category: 'academic', semester: activeSemester }); setShowModal(true); }} className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold shadow hover:bg-purple-700 shrink-0">
+                <button onClick={() => { setEditingItem(null); setFormData({ ...EMPTY_FORM, category: 'academic', semester: activeSemester }); setShowModal(true); }} className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold shadow hover:bg-purple-700 shrink-0 md:absolute right-0 top-4">
                   + เพิ่มกำหนดการ/ลงทะเบียน
                 </button>
               )}
@@ -424,7 +436,6 @@ export default function AcademicCalendar() {
                       </div>
                     </div>
 
-                    {/* 📌 ย้ายปุ่ม Call-to-Action มาต่อจากตารางลงทะเบียน */}
                     <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-auto mb-6">
                       <a href="https://acdserv.kmutnb.ac.th/academic-calendar" target="_blank" rel="noreferrer" className="w-full sm:w-auto flex items-center justify-center gap-2 bg-white text-slate-700 border border-slate-200 px-6 py-3 rounded-xl font-bold text-sm hover:bg-slate-50 hover:text-slate-900 transition-colors shadow-sm">
                         <svg className="w-5 h-5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
@@ -470,19 +481,16 @@ export default function AcademicCalendar() {
         <FadeInSection delay="0.3s">
           <div className={`p-6 md:p-10 lg:p-12 mb-16 ${bentoGlass}`}>
 
-            <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-8">
-              <div className="flex-1 w-full flex items-center gap-2">
-                <div className="flex-1">
+            <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-8 relative">
+              <div className="flex-1 w-full flex justify-center items-start gap-3">
+                <div className="flex flex-col items-center">
                   <SectionBanner text={settings.sec_activity_title || 'ปฏิทินกิจกรรมนักศึกษา'} variant="social" />
+                  {settings.sec_activity_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{settings.sec_activity_subtitle}</p>}
                 </div>
-                {canManageCalendar && (
-                  <button onClick={() => openSettingsModal('banners')} title="แก้ไขข้อความแบนเนอร์" className="p-2.5 bg-slate-100/80 text-slate-500 rounded-xl hover:bg-purple-100 hover:text-purple-600 transition shadow-sm border border-slate-200">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-                  </button>
-                )}
+                {canManageCalendar && <BannerEditBtn onClick={() => openBannerModal('sec_activity')} className="mt-2 md:mt-4" />}
               </div>
               {canManageCalendar && (
-                <button onClick={() => { setEditingItem(null); setFormData({ ...EMPTY_FORM, category: 'activity' }); setShowModal(true); }} className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold shadow hover:bg-purple-700 shrink-0">
+                <button onClick={() => { setEditingItem(null); setFormData({ ...EMPTY_FORM, category: 'activity' }); setShowModal(true); }} className="px-5 py-2.5 bg-slate-900 text-white rounded-xl text-sm font-bold shadow hover:bg-purple-700 shrink-0 md:absolute right-0 top-4">
                   + เพิ่มกิจกรรมนักศึกษา
                 </button>
               )}
@@ -520,7 +528,6 @@ export default function AcademicCalendar() {
                       )}
 
                       <div className={`w-14 h-14 rounded-2xl flex flex-col items-center justify-center shrink-0 shadow-inner border border-white/50 ${themeObj.iconColor}`}>
-                        {/* 📌 ตัดตัวย่อเดือนออกมาอัตโนมัติ */}
                         <span className="text-[11px] font-extrabold uppercase tracking-wider">{getShortMonthTH(act.date)}</span>
                       </div>
                       <div className="flex-1 min-w-0 pr-4">
@@ -560,57 +567,58 @@ export default function AcademicCalendar() {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowSettingsModal(false)} />
             <motion.form onSubmit={handleSaveSettings} initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} className="relative z-10 bg-white w-full max-w-xl rounded-[2rem] p-8 shadow-2xl border border-slate-100 space-y-4">
               <h3 className="text-xl font-extrabold text-slate-900 border-b pb-4">
-                {settingsModalType === 'header' ? '✏️ แก้ไขข้อความส่วนหัว' : 
-                 settingsModalType === 'banners' ? '✏️ แก้ไขข้อความแบนเนอร์' : 
+                {settingsModalType === 'header' ? '✏️ แก้ไขข้อความส่วนหัวเว็บ' : 
+                 settingsModalType === 'banner' ? '✏️ แก้ไขแบนเนอร์' : 
                  '✏️ แก้ไขช่องทางการติดต่อ'}
               </h3>
               
               {settingsModalType === 'header' && (
                 <>
                   <div>
-                    <label className="text-xs font-bold text-slate-600">หัวข้อหลัก</label>
-                    <input type="text" value={settingsForm.header_title} onChange={e => setSettingsForm({...settingsForm, header_title: e.target.value})} className="w-full mt-1 px-3 py-2 border rounded-xl" />
+                    <label className="text-[11px] font-bold text-slate-600 mb-1">หัวข้อหลัก</label>
+                    <input type="text" value={settingsForm.header_title} onChange={e => setSettingsForm({...settingsForm, header_title: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 text-sm" />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-600">คำบรรยายหัวข้อ</label>
-                    <textarea rows="3" value={settingsForm.header_subtitle} onChange={e => setSettingsForm({...settingsForm, header_subtitle: e.target.value})} className="w-full mt-1 px-3 py-2 border rounded-xl whitespace-pre-line" />
+                    <label className="text-[11px] font-bold text-slate-600 mb-1">คำบรรยายหัวข้อ (กด Enter ขึ้นบรรทัดใหม่ได้)</label>
+                    <textarea rows="3" value={settingsForm.header_subtitle} onChange={e => setSettingsForm({...settingsForm, header_subtitle: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 text-sm whitespace-pre-line" />
                   </div>
                 </>
               )}
 
-              {settingsModalType === 'banners' && (
-                <div className="grid grid-cols-1 gap-4">
+              {/* 📌 ฟอร์มแก้ไขแบนเนอร์แยกอิสระ */}
+              {settingsModalType === 'banner' && (
+                <>
                   <div>
-                    <label className="text-xs font-bold text-slate-600">แบนเนอร์กำหนดการ</label>
-                    <input type="text" value={settingsForm.sec_calendar_title} onChange={e => setSettingsForm({...settingsForm, sec_calendar_title: e.target.value})} className="w-full mt-1 px-3 py-2 border rounded-xl" />
+                    <label className="text-[11px] font-bold text-slate-600 mb-1">ชื่อแบรนด์เนอร์</label>
+                    <input type="text" value={settingsForm.title || ''} onChange={(e) => setSettingsForm({...settingsForm, title: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 text-sm" />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-600">แบนเนอร์กิจกรรมนักศึกษา</label>
-                    <input type="text" value={settingsForm.sec_activity_title} onChange={e => setSettingsForm({...settingsForm, sec_activity_title: e.target.value})} className="w-full mt-1 px-3 py-2 border rounded-xl" />
+                    <label className="text-[11px] font-bold text-slate-600 mb-1">คำอธิบายแบรนด์เนอร์ (กด Enter ขึ้นบรรทัดใหม่ได้ - เว้นว่างได้)</label>
+                    <textarea rows="3" value={settingsForm.subtitle || ''} onChange={(e) => setSettingsForm({...settingsForm, subtitle: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 text-sm whitespace-pre-line"></textarea>
                   </div>
-                </div>
+                </>
               )}
 
               {settingsModalType === 'warning' && (
                 <>
                   <div>
-                    <label className="text-xs font-bold text-slate-600">หัวข้อติดต่อเมื่อมีปัญหา</label>
-                    <input type="text" value={settingsForm.warning_title} onChange={e => setSettingsForm({...settingsForm, warning_title: e.target.value})} className="w-full mt-1 px-3 py-2 border rounded-xl" />
+                    <label className="text-[11px] font-bold text-slate-600 mb-1">หัวข้อติดต่อเมื่อมีปัญหา</label>
+                    <input type="text" value={settingsForm.warning_title} onChange={e => setSettingsForm({...settingsForm, warning_title: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 text-sm" />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-600">รายละเอียดช่องทางติดต่อ</label>
-                    <input type="text" value={settingsForm.warning_subtitle} onChange={e => setSettingsForm({...settingsForm, warning_subtitle: e.target.value})} className="w-full mt-1 px-3 py-2 border rounded-xl" />
+                    <label className="text-[11px] font-bold text-slate-600 mb-1">รายละเอียดช่องทางติดต่อ</label>
+                    <input type="text" value={settingsForm.warning_subtitle} onChange={e => setSettingsForm({...settingsForm, warning_subtitle: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 text-sm" />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-600">ข้อความแจ้งเตือนสีเหลือง (ข้อควรระวัง)</label>
-                    <textarea value={settingsForm.warning_text} onChange={e => setSettingsForm({...settingsForm, warning_text: e.target.value})} className="w-full mt-1 px-3 py-2 border rounded-xl whitespace-pre-line" rows={3}></textarea>
+                    <label className="text-[11px] font-bold text-slate-600 mb-1">ข้อความแจ้งเตือนสีเหลือง (ข้อควรระวัง)</label>
+                    <textarea value={settingsForm.warning_text} onChange={e => setSettingsForm({...settingsForm, warning_text: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 text-sm whitespace-pre-line" rows={3}></textarea>
                   </div>
                 </>
               )}
 
               <div className="flex justify-end gap-2 pt-4 border-t border-slate-100">
-                <button type="button" onClick={() => setShowSettingsModal(false)} className="px-5 py-2.5 rounded-full text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">ยกเลิก</button>
-                <button type="submit" disabled={submitting} className="px-5 py-2.5 rounded-full text-sm font-bold text-white bg-purple-600 hover:bg-purple-700">{submitting ? 'กำลังบันทึก...' : 'บันทึกข้อความ'}</button>
+                <button type="button" onClick={() => setShowSettingsModal(false)} className="px-5 py-2.5 rounded-full text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">ยกเลิก</button>
+                <button type="submit" disabled={submitting} className="px-6 py-2.5 rounded-full text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 shadow-md transition-colors">{submitting ? 'กำลังบันทึก...' : 'บันทึกข้อมูล'}</button>
               </div>
             </motion.form>
           </div>
@@ -623,11 +631,11 @@ export default function AcademicCalendar() {
           <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowModal(false)} />
             <motion.form onSubmit={handleSaveEvent} initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} className="relative z-10 bg-white w-full max-w-lg rounded-[2rem] p-8 shadow-2xl border border-slate-100 space-y-4">
-              <h3 className="text-xl font-extrabold text-slate-900 border-b pb-4">{editingItem ? 'แก้ไขข้อมูล' : 'เพิ่มข้อมูลใหม่'}</h3>
+              <h3 className="text-xl font-extrabold text-slate-900 border-b pb-4">{editingItem ? '✏️ แก้ไขข้อมูล' : '✨ เพิ่มข้อมูลใหม่'}</h3>
               
               <div>
-                <label className="text-xs font-bold text-slate-600">ประเภทข้อมูล</label>
-                <select value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})} className="w-full mt-1 px-3 py-2 border rounded-xl bg-white">
+                <label className="text-[11px] font-bold text-slate-600 mb-1">ประเภทข้อมูล</label>
+                <select value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})} className="w-full mt-1 p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 bg-white text-sm">
                   <option value="academic">กำหนดการทางวิชาการ</option>
                   <option value="registration">กำหนดการลงทะเบียน</option>
                   <option value="activity">ปฏิทินกิจกรรมนักศึกษา</option>
@@ -636,41 +644,40 @@ export default function AcademicCalendar() {
 
               {formData.category !== 'activity' && (
                 <div>
-                  <label className="text-xs font-bold text-slate-600">เทอม (เช่น 1/2569)</label>
-                  <input type="text" value={formData.semester} onChange={e => setFormData({...formData, semester: e.target.value})} className="w-full mt-1 px-3 py-2 border rounded-xl" required />
+                  <label className="text-[11px] font-bold text-slate-600 mb-1">เทอม (เช่น 1/2569)</label>
+                  <input type="text" value={formData.semester} onChange={e => setFormData({...formData, semester: e.target.value})} className="w-full mt-1 p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 text-sm" required />
                 </div>
               )}
               
               {/* 📌 วันที่เลือกจาก Date Picker */}
               <div>
-                <label className="text-xs font-bold text-slate-600">วัน/เดือน/ปี</label>
-                <input type="date" value={formData.date} onChange={e => setFormData({...formData, date: e.target.value})} className="w-full mt-1 px-3 py-2 border rounded-xl bg-white" required />
+                <label className="text-[11px] font-bold text-slate-600 mb-1">วัน/เดือน/ปี (เริ่ม - สิ้นสุด)</label>
+                <input type="date" value={formData.date} onChange={e => setFormData({...formData, date: e.target.value})} className="w-full mt-1 p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 bg-white text-sm" required />
               </div>
               
               <div>
-                <label className="text-xs font-bold text-slate-600">รายละเอียด / ชื่อกิจกรรม</label>
-                <input type="text" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} className="w-full mt-1 px-3 py-2 border rounded-xl" required />
+                <label className="text-[11px] font-bold text-slate-600 mb-1">รายละเอียด / ชื่อกิจกรรม</label>
+                <input type="text" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} className="w-full mt-1 p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 text-sm" required />
               </div>
               
-              {/* 📌 ดึงช่องตัวย่อเดือนออกตามที่ต้องการ แล้วปรับเลย์เอาต์ */}
               {formData.category === 'activity' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs font-bold text-slate-600">หมวดกิจกรรม</label>
-                    <input type="text" value={formData.activitytype || ''} onChange={e => setFormData({...formData, activitytype: e.target.value})} className="w-full mt-1 px-3 py-2 border rounded-xl" placeholder="เช่น กิจกรรมสาขา" />
+                    <label className="text-[11px] font-bold text-slate-600 mb-1">หมวดกิจกรรม</label>
+                    <input type="text" value={formData.activitytype || ''} onChange={e => setFormData({...formData, activitytype: e.target.value})} className="w-full mt-1 p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 text-sm" placeholder="เช่น กิจกรรมสาขา" />
                   </div>
                   <div>
-                    <label className="text-xs font-bold text-slate-600">สีธีม</label>
-                    <select value={formData.theme} onChange={e => setFormData({...formData, theme: e.target.value})} className="w-full mt-1 px-3 py-2 border rounded-xl bg-white">
+                    <label className="text-[11px] font-bold text-slate-600 mb-1">สีธีม</label>
+                    <select value={formData.theme} onChange={e => setFormData({...formData, theme: e.target.value})} className="w-full mt-1 p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 bg-white text-sm">
                       {Object.entries(ACTIVITY_THEMES).map(([key, val]) => <option key={key} value={key}>{val.label}</option>)}
                     </select>
                   </div>
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 pt-4 border-t border-slate-100">
-                <button type="button" onClick={() => setShowModal(false)} className="px-5 py-2.5 rounded-full text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">ยกเลิก</button>
-                <button type="submit" disabled={submitting} className="px-5 py-2.5 rounded-full text-sm font-bold text-white bg-purple-700 hover:bg-purple-800">{submitting ? 'กำลังบันทึก...' : 'บันทึก'}</button>
+              <div className="flex justify-end gap-2 pt-4 border-t border-slate-100 mt-6">
+                <button type="button" onClick={() => setShowModal(false)} className="px-5 py-2.5 rounded-full text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">ยกเลิก</button>
+                <button type="submit" disabled={submitting} className="px-6 py-2.5 rounded-full text-xs font-bold text-white bg-purple-700 hover:bg-purple-800 shadow-md transition-colors">{submitting ? 'กำลังบันทึก...' : 'บันทึกข้อมูล'}</button>
               </div>
             </motion.form>
           </div>

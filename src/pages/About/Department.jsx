@@ -1,13 +1,27 @@
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { AuroraBackground, SectionBanner } from "../../components/ThemeElements";
+import { 
+  AuroraBackground, 
+  SectionBanner, 
+  CloudLoader,
+  ALL_THEMES,        
+  AVAILABLE_ICONS, 
+  getIconSvg,
+  ThemeSelector,     
+  IconSelector       
+} from '../../components/ThemeElements';
 import { useAuth } from "../../contexts/AuthContext";
 import { supabase } from "../../supabaseClient";
 
-// 📌 นำเขตรูปภาพและโลโก้
 import kmutnbLogo from "../../assets/Symbol/KMUTNB_Logo.png";
 import appliedScienceLogo from "../../assets/Symbol/AppliedScience_Logo.png";
 import imiLogo from "../../assets/Symbol/IMI_Logo.png";
+import hospitalImg from "../../assets/Hospital.png"; 
+import lectureImg from '../../assets/Lecture.png';
+import labImg from '../../assets/Lab.png';
+import workshopImg from '../../assets/Workshop.png';
+import trainingImg from '../../assets/Training.png';
+import projectImg from '../../assets/Project.png';
 
 const FadeInSection = ({ children, delay = "0s", className = "" }) => {
   const [isVisible, setVisible] = useState(false);
@@ -42,13 +56,10 @@ const LightHolographicBeams = () => (
   </div>
 );
 
-// ==========================================
-// 📌 ปุ่มแก้ไข (Edit / Delete) มาตรฐาน
-// ==========================================
 const ActionButtons = ({ onEdit, onDelete, positionClass = "top-3 right-3" }) => (
   <div className={`absolute ${positionClass} flex gap-2 z-30`}>
     {onEdit && (
-      <button type="button" onClick={onEdit} className="p-1.5 bg-blue-500 text-white rounded-lg shadow-md hover:bg-blue-600 transition-colors">
+      <button type="button" onClick={onEdit} className="p-1.5 bg-[#a2abb3] text-white rounded-lg shadow-md hover:bg-slate-600 transition-colors">
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
       </button>
     )}
@@ -60,14 +71,13 @@ const ActionButtons = ({ onEdit, onDelete, positionClass = "top-3 right-3" }) =>
   </div>
 );
 
-// 🔘 📌 ปุ่มแก้ไขแบนเนอร์ (สีขาวขอบเทา วางข้างๆ แบนเนอร์)
 const BannerEditBtn = ({ onClick, className = "" }) => (
   <button type="button" onClick={onClick} className={`flex-shrink-0 z-30 p-2.5 bg-white border border-slate-200 text-slate-500 rounded-xl shadow-sm hover:bg-slate-50 hover:text-purple-600 transition-all active:scale-95 ${className}`}>
     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
   </button>
 );
 
-const EMPTY_FORM = { id: '', category: 'lab', sub_category: '', title: '', subtitle: '', detail1: '', detail2: '', detail3: '', detail4: '', sort_order: 1, image_url: '' };
+const EMPTY_FORM = { id: '', category: 'lab', sub_category: '', title: '', subtitle: '', detail1: '', detail2: '', detail3: '', detail4: '', sort_order: 1, image_url: '', icon_name: 'clipboard', theme_color: 'purple-solid', tech_stack: [], showcase_title: '', showcase_link: '', careers: [] };
 
 const LAB_THEMES = [
   { label: '🟣 สีม่วง (Purple)', gradient: 'from-purple-600 to-indigo-600', badge: 'bg-purple-50 text-purple-700 border-purple-200' },
@@ -81,7 +91,6 @@ const LAB_THEMES = [
 export default function Department() {
   const { user } = useAuth();
   
-  // State 
   const [pageInfo, setPageInfo] = useState({});
   const [items, setItems] = useState([]);
   const [galleryItems, setGalleryItems] = useState([]);
@@ -98,7 +107,6 @@ export default function Department() {
   const [submitting, setSubmitting] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
-  // 🔒 สิทธิ์แอดมิน
   const canManage = Boolean(
     user && (
       ['admin', 'faculty', 'teacher', 'staff', 'instructor'].includes(String(user.role || user?.user_metadata?.role || '').toLowerCase()) ||
@@ -108,6 +116,32 @@ export default function Department() {
       String(user.email || '').toLowerCase() === 'bme.kmutnb.th@gmail.com'
     )
   );
+
+const handleListChange = (field, index, key, value) => {
+    const newList = [...(formData[field] || [])];
+    newList[index][key] = value;
+    setFormData({ ...formData, [field]: newList });
+  };
+
+  const addListItem = (field) => {
+    const newList = [...(formData[field] || [])];
+    const nextOrder = newList.length > 0 ? Math.max(...newList.map(i => Number(i.order) || 0)) + 1 : 1;
+    newList.push({ order: nextOrder, name: '' });
+    setFormData({ ...formData, [field]: newList });
+  };
+
+  const removeListItem = (field, index) => {
+    const newList = (formData[field] || []).filter((_, i) => i !== index);
+    setFormData({ ...formData, [field]: newList });
+  };
+
+  // 📌 ตัวช่วยจัดรูปแบบข้อมูลเก่าให้เป็น Object Array อัตโนมัติ
+  const parseList = (data) => {
+    if (Array.isArray(data) && data.length > 0 && typeof data[0] === 'object') return data;
+    if (Array.isArray(data)) return data.map((item, i) => ({ order: i + 1, name: item })); 
+    if (typeof data === 'string') return data.split('\n').filter(s=>s.trim()).map((item, i) => ({ order: i + 1, name: item.replace(/^\d+\.\s*/, '').trim() }));
+    return [{ order: 1, name: '' }];
+  };
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -133,7 +167,7 @@ export default function Department() {
     }
   };
 
-  const { objectiveData, groupData, bangkokLabs, rayongLabs, timelineData, careersData } = useMemo(() => {
+  const { objectiveData, groupData, bangkokLabs, rayongLabs, timelineData, careersData, partnershipData, studentLifeData } = useMemo(() => {
     return {
       objectiveData: items.filter(i => i.category === 'objective'),
       groupData: items.filter(i => i.category === 'group'),
@@ -141,6 +175,8 @@ export default function Department() {
       rayongLabs: items.filter(i => i.category === 'lab' && i.sub_category === 'rayong'),
       timelineData: items.filter(i => i.category === 'timeline'),
       careersData: items.filter(i => i.category === 'career'),
+      partnershipData: items.filter(i => i.category === 'partnership'),
+      studentLifeData: items.filter(i => i.category === 'student_life'),
     };
   }, [items]);
 
@@ -148,22 +184,36 @@ export default function Department() {
   const affilFac = items.find(i => i.category === 'affiliation' && i.sub_category === 'fac') || { category: 'affiliation', sub_category: 'fac', title: 'คณะวิทยาศาสตร์ประยุกต์', subtitle: 'คณะ' };
   const affilDept = items.find(i => i.category === 'affiliation' && i.sub_category === 'dept') || { category: 'affiliation', sub_category: 'dept', title: 'ภาควิชาฟิสิกส์อุตสาหกรรมและอุปกรณ์การแพทย์', subtitle: 'ภาควิชา' };
 
-  const openModal = (category, item = null) => {
+  const [modalType, setModalType] = useState('main');
+
+  const openModal = (category, item = null, type = 'main') => {
     const pageInfoCategories = ['pageHeader', 'courseDetails', 'philosophy'];
+    setModalType(type);
+
     if (pageInfoCategories.includes(category)) {
       setEditingItem(null);
       setFormData({ ...pageInfo, category: category });
     } else if (item) {
       setEditingItem(item);
-      setFormData({ ...item, category }); 
+      setFormData({ 
+        ...item, 
+        category,
+        // แปลงข้อมูลให้อยู่ในรูป Object Array
+        showcase_title: parseList(item.showcase_title),
+        careers: parseList(item.careers)
+      }); 
     } else {
       setEditingItem(null);
-      setFormData({ ...EMPTY_FORM, category });
+      setFormData({ 
+        ...EMPTY_FORM, 
+        category,
+        showcase_title: [{ order: 1, name: '' }],
+        careers: [{ order: 1, name: '' }]
+      });
     }
     setShowModal(true);
   };
 
-  // 📌 ฟังก์ชันเปิด Modal แก้ไขแบนเนอร์
   const openBannerModal = (field) => {
     setEditingItem(null);
     setEditBannerField(field);
@@ -186,10 +236,12 @@ export default function Department() {
     try {
       const { error: uploadError } = await supabase.storage.from('images').upload(filePath, file);
       if (uploadError) throw uploadError;
+      
       const { data } = supabase.storage.from('images').getPublicUrl(filePath);
       setFormData({ ...formData, image_url: data.publicUrl });
+      
     } catch (error) {
-      alert('อัปโหลดรูปภาพไม่สำเร็จ');
+      alert('อัปโหลดรูปภาพไม่สำเร็จ: ' + error.message);
     } finally {
       setIsUploading(false);
     }
@@ -254,7 +306,26 @@ export default function Department() {
           detail2: formData.detail2 || '',
           detail3: formData.detail3 || '',
           detail4: formData.detail4 || '',
-          sort_order: Number(formData.sort_order || 1)
+          sort_order: Number(formData.sort_order || 1),
+          icon_name: formData.icon_name || 'clipboard',
+          theme_color: formData.theme_color || 'purple-solid',
+          showcase_link: formData.showcase_link || '',
+          image_url: formData.image_url || '',
+          
+          tech_stack: typeof formData.tech_stack === 'string' 
+            ? formData.tech_stack.split(',').map(s => s.trim()).filter(s => s !== "") 
+            : (formData.tech_stack || []),
+            
+          // จัดการเรียงลำดับและลบช่องว่างก่อนบันทึกลง DB
+          showcase_title: (formData.showcase_title || [])
+            .filter(item => item.name.trim() !== '')
+            .map(item => ({ order: Number(item.order) || 99, name: item.name.trim() }))
+            .sort((a, b) => a.order - b.order),
+            
+          careers: (formData.careers || [])
+            .filter(item => item.name.trim() !== '')
+            .map(item => ({ order: Number(item.order) || 99, name: item.name.trim() }))
+            .sort((a, b) => a.order - b.order)
         };
 
         if (editingItem && editingItem.id) {
@@ -416,11 +487,10 @@ export default function Department() {
             </FadeInSection>
           </div>
 
-          {/* 🌟 3. หน่วยงานต้นสังกัด (มีปุ่มแก้ Banner แล้ว) */}
+          {/* 🌟 3. หน่วยงานต้นสังกัด */}
           <section>
             <FadeInSection delay="0.2s">
               <div className={sectionWrapperGlass}>
-                {/* 📌 แบนเนอร์พร้อมปุ่มแก้ไข */}
                 <div className="mb-10 flex items-start gap-3 w-full justify-center">
                   <div className="flex flex-col items-center">
                     <SectionBanner text={pageInfo.banner_affiliation_title || "หน่วยงานต้นสังกัด"} variant="website" />
@@ -456,71 +526,459 @@ export default function Department() {
             </FadeInSection>
           </section>
 
-          {/* 🌟 4. ภาพรวมการเรียนการสอน (มี BannerEditBtn) */}
-          <section>
+          {/* 🌟 4. ภาพรวมการเรียนการสอน (อัปเดต UI ดีไซน์ใหม่) */}
+          <section className="mb-20">
             <FadeInSection delay="0.2s">
-              <div className={`p-8 sm:p-10 md:p-16 text-center ${bentoGlass}`}>
-                <LightHolographicBeams />
+              <div className={sectionWrapperGlass}>
                 
-                <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-14 z-10 relative max-w-4xl mx-auto">
+                {/* --- Main Banner: ภาพรวมการเรียนการสอน --- */}
+                {/* ปรับ mb-10 เป็น mb-2 เพื่อลดช่องว่างด้านล่างแบนเนอร์ */}
+                <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-2 max-w-4xl mx-auto relative z-30">
                   <div className="flex-1 w-full flex justify-center items-start gap-3">
                     <div className="flex flex-col items-center">
-                      <SectionBanner text={pageInfo.banner_course_title || "ภาพรวมการเรียนการสอน"} variant="scholarship" />
-                      {pageInfo.banner_course_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageInfo.banner_course_subtitle}</p>}
+                      <SectionBanner text={pageInfo.banner_overview_title || "ภาพรวมการเรียนการสอน"} variant="book" />
                     </div>
-                    {canManage && <BannerEditBtn onClick={() => openBannerModal('banner_course')} className="mt-2 md:mt-4" />}
+                    {canManage && <BannerEditBtn onClick={() => openBannerModal('banner_overview')} className="mt-2" />}
                   </div>
-                  {canManage && <button onClick={() => openModal('timeline')} className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold shadow hover:bg-purple-700 shrink-0 md:absolute right-0 top-4">+ เพิ่มชั้นปี</button>}
+                  {canManage && (
+                    <button onClick={() => openModal('timeline')} className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-purple-700 shrink-0 md:absolute right-0 top-2 shadow-md">
+                      + เพิ่มชั้นปี
+                    </button>
+                  )}
                 </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-8 relative max-w-5xl mx-auto z-10">
-                  <div className="hidden md:block absolute top-[36px] left-[12.5%] right-[12.5%] h-1 bg-slate-200/60 -z-10 rounded-full"></div>
-                  {loading ? <p className="col-span-4 text-slate-400">กำลังโหลด...</p> : timelineData.map((item) => (
-                    <div key={item.id} className="flex flex-col items-center text-center relative z-10 group">
-                      <div className={`w-16 h-16 text-2xl font-black rounded-3xl flex items-center justify-center mb-6 shadow-sm transition-all duration-300 ${item.detail3 === 'TRUE' ? 'bg-gradient-to-br from-slate-800 to-indigo-900 text-white border border-slate-700' : 'bg-white/80 backdrop-blur-md border-4 border-slate-200 text-slate-800 hover:scale-110'}`}>{item.sub_category}</div>
-                      <h3 className="font-extrabold text-[18px] mb-3 text-slate-900">ปีที่ {item.sub_category}: {item.title}</h3>
-                      <p className="text-[14px] text-slate-600 leading-relaxed font-medium mb-6 px-2 whitespace-pre-line">{item.detail1}</p>
-                      {item.detail3 === 'TRUE' ? <div className="mt-auto w-full"><p className="text-[12px] font-bold text-white bg-gradient-to-r from-slate-800 to-indigo-900 border border-slate-700 rounded-xl py-2 px-3">🎓 สำเร็จการศึกษา</p></div> : <div className="mt-auto w-full"><p className="text-[12px] font-bold text-slate-700 border border-slate-200/80 bg-white/80 rounded-xl py-2 px-3">ฤดูร้อน: {item.detail2 || 'ไม่มี'}</p></div>}
-                      {canManage && <ActionButtons onEdit={() => openModal('timeline', item)} onDelete={() => handleDelete(item)} positionClass="-top-4 -right-4" />}
+
+                {/* --- 4.1 รูปแบบการเรียน (Learning Styles) --- */}
+                <div className="mb-32">
+                  {/* ปรับ pt-10 ออก หรือลดเหลือ pt-2 เพื่อดึงข้อความขึ้น */}
+                  <div className="text-center mb-16 relative z-10 pt-2">
+                    <div className="flex justify-center items-center gap-3 mb-2 relative inline-flex">
+                      
+                      <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                        {pageInfo.banner_learning_style_title || "รูปแบบการเรียน"}
+                      </h3>
+                      
+                      {canManage && (
+                        <button onClick={() => openBannerModal('banner_learning_style')} className="absolute -right-10 w-7 h-7 bg-[#a2abb3] text-white rounded-full shadow-md flex items-center justify-center hover:bg-slate-600 transition-all ring-[2px] ring-white">
+                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                        </button>
+                      )}
                     </div>
-                  ))}
+                    
+                    <p className="text-sm text-slate-500 font-medium whitespace-pre-line">
+                      {pageInfo.banner_learning_style_subtitle || "การแบ่งการเรียนการสอนที่หลากหลายและครอบคลุม"}
+                    </p>
+                  </div>
+
+                  {/* 🔹 กราฟิกจัดเรียงซิกแซก (Zigzag Layout) พร้อมแอนิเมชัน */}
+                  <div className="relative w-full max-w-6xl mx-auto py-10 md:py-20 px-2 md:px-6">
+                    
+                    {/* Style สำหรับแอนิเมชันเส้นประไหลและภาพลอย */}
+                    <style>
+                      {`
+                        @keyframes dashFlow {
+                          to { stroke-dashoffset: -32; }
+                        }
+                        @keyframes floatUpDown {
+                          0%, 100% { transform: translateY(0px); }
+                          50% { transform: translateY(-12px); }
+                        }
+                        .animate-float-0 { animation: floatUpDown 5s ease-in-out infinite; }
+                        .animate-float-1 { animation: floatUpDown 5.5s ease-in-out infinite 1s; }
+                        .animate-float-2 { animation: floatUpDown 4.8s ease-in-out infinite 0.5s; }
+                        .animate-float-3 { animation: floatUpDown 5.2s ease-in-out infinite 1.5s; }
+                        .animate-float-4 { animation: floatUpDown 6s ease-in-out infinite 0.2s; }
+                      `}
+                    </style>
+
+                    {/* 🔹 เส้นประซิกแซกพื้นหลัง */}
+                    <div className="hidden md:block absolute inset-0 z-0 pointer-events-none overflow-visible">
+                      <svg className="w-full h-full" preserveAspectRatio="none" viewBox="0 0 100 100">
+                        <path d="M 10 75 L 30 25 L 50 75 L 70 25 L 90 75" fill="none" stroke="#e2e8f0" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+                        <path 
+                          d="M 10 75 L 30 25 L 50 75 L 70 25 L 90 75" 
+                          fill="none" 
+                          stroke="#4f46e5" 
+                          strokeWidth="3" 
+                          strokeDasharray="8 12" 
+                          vectorEffect="non-scaling-stroke" 
+                          className="opacity-70" 
+                          style={{ animation: 'dashFlow 1.5s linear infinite' }} 
+                        />
+                      </svg>
+                    </div>
+                    
+                    {/* 🔹 กล่องใส่รูปภาพและข้อความ */}
+                    <div className="flex flex-col md:flex-row justify-between items-center w-full relative z-10 gap-16 md:gap-0">
+                      {[
+                        { id: 1, title: 'การเรียนรู้ภาคทฤษฎี', subtitle: 'LECTURE', img: lectureImg, yOffset: 'md:translate-y-[55%]' },
+                        { id: 2, title: 'ปฏิบัติการเชิงลึก', subtitle: 'LABORATORY', img: labImg, yOffset: 'md:-translate-y-[45%]' },
+                        { id: 3, title: 'เสริมสร้างทักษะ', subtitle: 'WORKSHOP', img: workshopImg, yOffset: 'md:translate-y-[55%]' },
+                        { id: 4, title: 'ประสบการณ์วิชาชีพ', subtitle: 'TRAINING', img: trainingImg, yOffset: 'md:-translate-y-[45%]' },
+                        { id: 5, title: 'โครงงานนวัตกรรม', subtitle: 'SPECIAL PROJECT', img: projectImg, yOffset: 'md:translate-y-[55%]' },
+                      ].map((style, idx) => (
+                        
+                        <motion.div 
+                          key={idx}
+                          initial={{ opacity: 0, y: 30 }}
+                          whileInView={{ opacity: 1, y: 0 }}
+                          viewport={{ once: true, margin: "-50px" }}
+                          transition={{ duration: 0.6, delay: idx * 0.15 }}
+                          className={`flex flex-col items-center relative ${style.yOffset} w-full md:w-1/5`}
+                        >
+                          <div className={`animate-float-${idx} flex flex-col items-center w-full group cursor-pointer`}>
+                            
+                            <div className="w-48 h-48 md:w-52 md:h-52 lg:w-60 lg:h-60 mb-6 drop-shadow-[0_20px_35px_rgba(0,0,0,0.15)] group-hover:scale-110 transition-transform duration-500 ease-out flex items-center justify-center">
+                              <img src={style.img} alt={style.title} className="w-full h-full object-contain" />
+                            </div>
+                            
+                            <div className="bg-white/95 backdrop-blur-md shadow-[0_8px_30px_rgba(0,0,0,0.06)] rounded-full px-6 py-3.5 text-center border border-slate-100 relative min-w-[170px] group-hover:-translate-y-2 transition-transform duration-300">
+                              
+                              {canManage && (
+                                <button className="absolute -top-3 -right-3 w-7 h-7 bg-[#a2abb3] text-white rounded-full shadow-md flex items-center justify-center hover:bg-slate-600 transition-all ring-[2px] ring-white">
+                                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                </button>
+                              )}
+
+                              <h4 className="text-[14px] md:text-[15px] font-black text-slate-800 leading-tight mb-1">{style.title}</h4>
+                              <p className="text-[10px] md:text-[11px] font-bold text-slate-500 uppercase tracking-widest">{style.subtitle}</p>
+                            </div>
+
+                          </div>
+                        </motion.div>
+
+                      ))}
+                    </div>
+                  </div>
                 </div>
+
+                {/* --- 4.2 การเรียนการสอนแต่ละชั้นปี (Timeline Cards) --- */}
+                <div>
+                  <div className="text-center mb-10 relative z-10">
+                    <div className="flex justify-center items-center gap-3 mb-2 relative inline-flex">
+                      <h3 className="text-2xl font-extrabold text-slate-900 bg-white/80 px-4 rounded-full backdrop-blur-sm">
+                        {pageInfo.banner_timeline_title || "การเรียนการสอนแต่ละชั้นปี"}
+                      </h3>
+                      {canManage && (
+                        <button onClick={() => openBannerModal('banner_timeline')} className="absolute -right-8 sm:-right-12 w-7 h-7 bg-[#a2abb3] text-white rounded-full shadow-lg flex items-center justify-center hover:bg-slate-600 transition-all ring-2 ring-white">
+                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-sm text-slate-500 font-medium whitespace-pre-line">
+                      {pageInfo.banner_timeline_subtitle || "การแบ่งการเรียนการสอนประจำชั้นปี และภาคเรียนการศึกษา"}
+                    </p>
+                  </div>
+
+                  <div className="relative max-w-6xl mx-auto">
+                    {/* เส้นแนวนอนเชื่อมการ์ดด้านหลัง */}
+                    <div className="absolute top-[80px] left-[5%] right-[5%] h-[3px] bg-gradient-to-r from-blue-200 via-purple-300 to-rose-200 hidden lg:block z-0"></div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 relative z-10">
+                      {loading ? <p className="col-span-4 text-center text-slate-400">กำลังโหลด...</p> : timelineData.map((item, idx) => (
+                        <div key={item.id} className="relative bg-white rounded-[2.5rem] p-6 pb-8 shadow-[0_8px_30px_rgba(0,0,0,0.04)] border border-slate-100 hover:shadow-[0_15px_40px_rgba(0,0,0,0.08)] hover:-translate-y-1.5 transition-all duration-300 flex flex-col items-center text-center mt-4">
+                          
+                          {/* ✏️ 🗑️ ปุ่ม Edit สีเทา & ปุ่ม Delete สีแดง ลอยอยู่มุมขวาบน */}
+                          {canManage && (
+                            <div className="absolute -top-4 right-0 flex gap-1.5 z-30">
+                              {/* เปลี่ยนสีปุ่มนี้เป็นสีเทา bg-[#a2abb3] และ hover เป็น bg-slate-600 */}
+                              <button onClick={() => openModal('timeline', item)} className="w-8 h-8 bg-[#a2abb3] text-white rounded-xl shadow-md flex items-center justify-center hover:bg-slate-600 transition-transform hover:scale-110 ring-[3px] ring-white">
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                              </button>
+                              
+                              {/* ปุ่มลบปล่อยให้เป็นสีแดงเหมือนเดิม */}
+                              <button onClick={() => handleDelete(item, 'department_content')} className="w-8 h-8 bg-rose-500 text-white rounded-xl shadow-md flex items-center justify-center hover:bg-rose-600 transition-transform hover:scale-110 ring-[3px] ring-white">
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                              </button>
+                            </div>
+                          )}
+
+                          {/* วงกลมตัวเลขชั้นปี พร้อมจุดสีเขียว (Green Dot) */}
+                          <div className="relative w-16 h-16 flex items-center justify-center bg-slate-50 rounded-full mb-6 ring-[6px] ring-white shadow-sm mt-[-20px] md:mt-0">
+                            <span className="text-2xl font-black text-slate-800">{item.sub_category}</span>
+                            <div className="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full border-[2px] border-white bg-[#00c48c]"></div>
+                          </div>
+
+                          <h4 className="text-[17px] font-extrabold text-slate-900 mb-3">{item.title}</h4>
+                          <p className="text-[14px] text-slate-600 font-medium leading-relaxed mb-6 flex-1 whitespace-pre-line">{item.detail1}</p>
+                          
+                          {/* แถบด้านล่าง (Footer Badge) */}
+                          {item.detail3 === 'TRUE' ? (
+                            <div className="w-full py-3 bg-[#1e293b] text-white rounded-xl text-[13px] font-bold mt-auto flex items-center justify-center gap-2 shadow-sm">
+                              🎓 {item.detail2 || 'สำเร็จการศึกษา'}
+                            </div>
+                          ) : (
+                            <div className="w-full py-3 bg-slate-50 text-slate-500 rounded-xl text-[12px] font-bold mt-auto border border-slate-100">
+                              {item.detail2 || `ฤดูร้อน: -`}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
               </div>
             </FadeInSection>
           </section>
 
-          {/* 🌟 5. การแบ่งกลุ่มสาขาวิชา (มี BannerEditBtn) */}
+          {/* 🌟 5. การแบ่งกลุ่มสาขาวิชา */}
           <section>
             <FadeInSection delay="0.2s">
               <div className={sectionWrapperGlass}>
-                <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-10 max-w-4xl mx-auto relative">
+                
+                {/* 📌 ส่วนหัวแบนเนอร์ */}
+                <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-2 max-w-5xl mx-auto relative z-30">
                   <div className="flex-1 w-full flex justify-center items-start gap-3">
                     <div className="flex flex-col items-center">
-                      <SectionBanner text={pageInfo.banner_group_title || "การแบ่งกลุ่มสาขาวิชา"} variant="calendar" />
-                      {pageInfo.banner_group_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageInfo.banner_group_subtitle}</p>}
+                      {/* ห่อ SectionBanner ด้วย div ที่มี margin ลบ เพื่อลดช่องว่างด้านล่างที่ติดมากับ Component */}
+                      <div className="-mb-6 md:-mb-8">
+                        <SectionBanner text={pageInfo.banner_group_title || "การแบ่งกลุ่มสาขาวิชา"} variant="calendar" />
+                      </div>
+                      {pageInfo.banner_group_subtitle && <p className="text-slate-500 font-medium text-sm text-center mb-0 whitespace-pre-line">{pageInfo.banner_group_subtitle}</p>}
                     </div>
-                    {canManage && <BannerEditBtn onClick={() => openBannerModal('banner_group')} className="mt-2 md:mt-4" />}
+                    {canManage && <BannerEditBtn onClick={() => openBannerModal('banner_group')} className="mt-2" />}
                   </div>
-                  {canManage && <button onClick={() => openModal('group')} className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-purple-700 shrink-0 md:absolute right-0 top-4">+ เพิ่มกลุ่มสาขา</button>}
+                  {canManage && <button onClick={() => openModal('group')} className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-purple-700 shrink-0 md:absolute right-0 top-2 shadow-md">+ เพิ่มกลุ่มสาขา</button>}
                 </div>
                 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {loading ? <p className="col-span-3 text-center text-slate-400">กำลังโหลด...</p> : groupData.map(group => (
-                    <div key={group.id} className={`p-8 md:p-10 h-full ${bentoGlass} group`}>
-                      <LightHolographicBeams />
-                      <div className="w-14 h-14 bg-slate-100 backdrop-blur-sm text-slate-800 rounded-2xl flex items-center justify-center mb-6 shadow-inner border border-slate-200 z-10 relative"><svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d={group.detail2 || "M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"}></path></svg></div>
-                      <h3 className="text-[20px] font-extrabold text-slate-900 mb-1 z-10 relative">{group.title}</h3>
-                      <p className="text-[12px] font-bold text-slate-500 uppercase tracking-widest mb-4 z-10 relative">{group.subtitle}</p>
-                      <p className="text-[15px] text-slate-600 leading-relaxed font-medium z-10 relative whitespace-pre-line">{group.detail1}</p>
-                      {canManage && <ActionButtons onEdit={() => openModal('group', group)} onDelete={() => handleDelete(group)} />}
+                {loading ? (
+                  <p className="text-center text-slate-400 animate-pulse mt-10">กำลังโหลดข้อมูล...</p>
+                ) : groupData.length > 0 && (
+                  <div className="max-w-6xl mx-auto">
+
+                    {/* 📌 ส่วนที่ 1: กราฟิกโรงพยาบาลตรงกลาง พร้อมเส้นประวงกลมและแอนิเมชัน */}
+                    <div className="relative w-full max-w-5xl mx-auto flex justify-center items-center mb-16 sm:mb-24 z-20 mt-8 md:mt-12">
+                      
+                      {/* 🎯 กล่องศูนย์กลาง (Central Wrapper) */}
+                      <div className="relative w-[240px] h-[240px] sm:w-[320px] sm:h-[320px] md:w-[420px] md:h-[420px] flex items-center justify-center">
+
+                        {/* 🔹 เส้นประวงกลมพื้นหลัง (หมุนวนช้าๆ อย่างต่อเนื่อง) */}
+                        <div 
+                          className="absolute inset-0 border-[3px] border-dashed border-slate-300/70 rounded-full z-0 pointer-events-none animate-spin"
+                          style={{ animationDuration: '30s', animationTimingFunction: 'linear' }}
+                        ></div>
+
+                        {/* 🔹 รูปภาพหลักตรงกลาง */}
+                        <div className="relative z-10 w-[85%] h-[85%] md:w-[80%] md:h-[80%] flex items-center justify-center">
+                          <img 
+                            src={hospitalImg} 
+                            alt="Hospital Layout" 
+                            className="w-full h-full object-contain drop-shadow-[0_15px_30px_rgba(0,0,0,0.15)] hover:scale-105 transition-transform duration-500" 
+                          />
+                        </div>
+
+                        {/* 🔹 ป้ายชื่อกลุ่มสาขา (กะพริบแบบสมูท) */}
+                        {groupData.map((group, idx) => {
+                          let positionClasses = "";
+                          if (idx === 0) positionClasses = "absolute top-1/2 -translate-y-1/2 right-[90%] sm:right-[92%] md:right-[95%]"; 
+                          else if (idx === 1) positionClasses = "absolute top-1/2 -translate-y-1/2 left-[90%] sm:left-[92%] md:left-[95%]"; 
+                          else positionClasses = "absolute left-1/2 -translate-x-1/2 top-[90%] sm:top-[92%] md:top-[95%]"; 
+
+                          const theme = ALL_THEMES.find(t => t.value === group.theme_color) || ALL_THEMES[0];
+
+                          return (
+                            <div 
+                              key={`floating-${group.id}`} 
+                              className={`${positionClasses} flex flex-col items-center z-20 group/label animate-pulse`}
+                              style={{ animationDuration: '4s', animationTimingFunction: 'ease-in-out' }}
+                            >
+                              <div className="bg-white shadow-[0_8px_25px_rgba(0,0,0,0.06)] rounded-full px-5 py-3 sm:px-7 sm:py-3.5 md:px-8 md:py-4 text-center border border-slate-100 relative min-w-[150px] sm:min-w-[200px] md:min-w-[240px] transition-transform hover:-translate-y-1 duration-300">
+                                
+                                {canManage && (
+                                  <button onClick={() => openModal('group', group)} className="absolute -top-3 -right-3 sm:-top-4 sm:-right-4 w-7 h-7 sm:w-8 sm:h-8 bg-[#a2abb3] text-white rounded-full shadow-md flex items-center justify-center hover:bg-slate-600 hover:scale-110 transition-all z-30 ring-[2px] ring-white">
+                                    <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                  </button>
+                                )}
+
+                                <h4 className="text-[13px] sm:text-[14px] md:text-[16px] font-extrabold text-slate-800 leading-tight whitespace-nowrap mb-0.5 sm:mb-1">{group.title}</h4>
+                                <p className={`text-[10px] sm:text-[11px] md:text-[12px] font-bold uppercase tracking-wider whitespace-nowrap ${theme.text}`}>{group.subtitle}</p>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                  ))}
-                </div>
+
+                    {/* 📌 ส่วนที่ 2: ระบบเลือกแท็บสาขา */}
+                    <div className="text-center mb-8 relative z-10 pt-12 sm:pt-8">
+                      <div className="flex justify-center items-center gap-3 mb-2 relative inline-flex">
+                        <h3 className="text-2xl font-extrabold text-slate-900 bg-white/80 px-4 rounded-full backdrop-blur-sm">
+                          {pageInfo.banner_group_tab_title || "ค้นหาเส้นทางที่ใช่สำหรับคุณ"}
+                        </h3>
+                        
+                        {/* ✏️ ปุ่มแก้ไข */}
+                        {canManage && (
+                          <button 
+                            onClick={() => openBannerModal('banner_group_tab')} 
+                            className="absolute -right-8 sm:-right-12 w-7 h-7 bg-[#a2abb3] text-white rounded-full shadow-lg flex items-center justify-center hover:bg-slate-600 hover:scale-110 transition-all ring-2 ring-white"
+                          >
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                          </button>
+                        )}
+                      </div>
+                      
+                      <p className="text-sm text-slate-500 font-medium mb-6 whitespace-pre-line">
+                        {pageInfo.banner_group_tab_subtitle || "คลิกเลือกกลุ่มสาขาด้านล่าง เพื่อดูเจาะลึกเทคโนโลยีและโปรเจกต์ไฮไลต์"}
+                      </p>
+                      
+                      <div className="flex justify-center relative max-w-4xl mx-auto">
+                        <div className="flex flex-wrap justify-center gap-3 pr-8 md:pr-0">
+                          {groupData.map((group, idx) => {
+                            const isActive = currentLabIdx === idx;
+                            const theme = ALL_THEMES.find(t => t.value === group.theme_color) || ALL_THEMES[0];
+                            const lightThemes = ['white-solid', 'white-gradient', 'slate-gradient'];
+                            const isLight = lightThemes.includes(theme.value);
+                            const activeTextColor = isLight ? 'text-slate-900' : 'text-white';
+                            
+                            return (
+                              <button
+                                key={`tab-${group.id}`}
+                                onClick={() => setCurrentLabIdx(idx)}
+                                className={`px-6 py-2.5 rounded-full text-sm font-extrabold border transition-all duration-300 flex items-center gap-2 ${
+                                  isActive 
+                                    ? `${theme.bg} ${activeTextColor} border-transparent shadow-md scale-105` 
+                                    : `bg-white text-slate-600 border-slate-200 hover:${theme.border}`
+                                }`}
+                              >
+                                {group.title}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 📌 ส่วนที่ 3: ข้อมูลเจาะลึก (Grid Layout ใหม่) */}
+                    <div className="min-h-[400px]">
+                      <AnimatePresence mode="wait">
+                        {groupData.map((group, idx) => {
+                          if (currentLabIdx !== idx) return null;
+                          const theme = ALL_THEMES.find(t => t.value === group.theme_color) || ALL_THEMES[0];
+                          const lightThemes = ['white-solid', 'white-gradient', 'slate-gradient']; 
+                          const isLight = lightThemes.includes(theme.value);
+                          const textColor = isLight ? 'text-slate-900' : 'text-white';
+                          const subTextColor = isLight ? 'text-slate-700' : 'text-white/90';
+                          const iconWrapperBg = isLight ? 'bg-slate-900/10' : 'bg-white/20'; 
+                          const iconColor = isLight ? 'text-slate-800' : 'text-white';
+                          const shineColor = isLight ? 'via-slate-900/10' : 'via-white/30';
+                          
+                          const gradientBg = theme.bg.includes('gradient') ? theme.bg : `bg-gradient-to-br from-slate-900 to-slate-800`; 
+                          const editBtnClass = "absolute top-4 right-4 z-30 w-8 h-8 bg-white/30 backdrop-blur-md text-white rounded-full shadow-md flex items-center justify-center hover:bg-white/40 hover:scale-110 transition-all border border-white/30";
+                          const editBtnLightClass = "absolute top-4 right-4 z-30 w-8 h-8 bg-[#a2abb3] text-white rounded-full shadow-md flex items-center justify-center hover:bg-slate-600 hover:scale-110 transition-all ring-[2px] ring-white";
+
+                          return (
+                            <motion.div
+                              key={`content-${group.id}`}
+                              initial={{ opacity: 0, y: 10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: -10 }}
+                              transition={{ duration: 0.3 }}
+                              className="grid grid-cols-1 lg:grid-cols-3 gap-6 relative"
+                            >
+                              
+                              {/* 🟥 คอลัมน์ซ้าย: การ์ดหลัก + สายงานเป้าหมาย (ใช้พื้นที่ 2 ใน 3) */}
+                              <div className="lg:col-span-2 flex flex-col gap-6">
+                                
+                                {/* --- บล็อก 1: การ์ดหลัก (Main Info) --- */}
+                                <div className={`${gradientBg} rounded-[2rem] p-6 sm:p-8 shadow-lg relative group overflow-hidden transition-all duration-500`}>
+                                  <div className={`absolute inset-0 -translate-x-[150%] bg-gradient-to-r from-transparent ${shineColor} to-transparent skew-x-[25deg] group-hover:translate-x-[150%] transition-transform duration-1000 ease-in-out pointer-events-none z-10`}></div>
+
+                                  {canManage && (
+                                    <button onClick={() => openModal('group', group, 'main')} className={isLight ? editBtnLightClass : editBtnClass}>
+                                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                    </button>
+                                  )}
+
+                                  <div className="flex items-center gap-4 mb-5 relative z-20">
+                                    <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 ${iconWrapperBg} backdrop-blur-sm shadow-inner`}>
+                                      {getIconSvg(group.icon_name, `w-7 h-7 ${iconColor}`)}
+                                    </div>
+                                    <div>
+                                      <h3 className={`text-xl sm:text-2xl font-extrabold tracking-tight ${textColor}`}>{group.title}</h3>
+                                      <p className={`text-sm font-medium tracking-wide ${subTextColor}`}>{group.subtitle}</p>
+                                    </div>
+                                  </div>
+                                  
+                                  <p className={`text-[14px] sm:text-[15px] leading-relaxed font-medium whitespace-pre-line relative z-20 ${subTextColor}`}>
+                                    {group.detail1}
+                                  </p>
+                                </div>
+
+                                {/* --- บล็อก 2: Careers (สายงานเป้าหมาย) --- */}
+                                <div className={`flex-1 rounded-[2rem] p-6 border bg-white shadow-sm relative group overflow-hidden ${theme.border}`}>
+                                  <div className="absolute inset-0 -translate-x-[150%] bg-gradient-to-r from-transparent via-slate-900/5 to-transparent skew-x-[25deg] group-hover:translate-x-[150%] transition-transform duration-1000 ease-in-out pointer-events-none z-10"></div>
+
+                                  {canManage && (
+                                    <button onClick={() => openModal('group', group, 'careers')} className={editBtnLightClass}>
+                                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                    </button>
+                                  )}
+                                  
+                                  <div className={`mb-4 pr-10 pb-2 border-b-2 border-dashed relative z-20 ${theme.border}`}>
+                                    <p className={`text-[14px] font-extrabold ${theme.text}`}>สายงานเป้าหมาย</p>
+                                  </div>
+                                  
+                                  <ul className="space-y-2 relative z-20">
+                                    {(Array.isArray(group.careers) ? group.careers : []).length > 0 ? (
+                                      group.careers.map((career, i) => (
+                                        <li key={i} className={`flex gap-3 text-[14px] font-medium leading-snug ${theme.text}`}>
+                                          <span>{career.order}.</span>
+                                          <span>{career.name}</span>
+                                        </li>
+                                      ))
+                                    ) : (
+                                      <li className="text-[14px] font-medium text-slate-400">ยังไม่มีข้อมูลสายงาน</li>
+                                    )}
+                                  </ul>
+                                </div>
+                              </div>
+
+                              {/* 🟥 คอลัมน์ขวา: ตัวอย่างผลงาน (ใช้พื้นที่ 1 ใน 3 สูงเต็มแนวตั้ง) */}
+                              <div className="lg:col-span-1 flex flex-col h-full">
+                                {/* --- บล็อก 3: Showcase --- */}
+                                <div className="bg-[#1e1e1e] flex-1 rounded-[2rem] p-6 shadow-xl border border-slate-700 text-white relative group flex flex-col min-h-[250px] overflow-hidden">
+                                  <div className="absolute inset-0 -translate-x-[150%] bg-gradient-to-r from-transparent via-white/10 to-transparent skew-x-[25deg] group-hover:translate-x-[150%] transition-transform duration-1000 ease-in-out pointer-events-none z-10"></div>
+
+                                  {canManage && (
+                                    <button onClick={() => openModal('group', group, 'showcase')} className={editBtnClass}>
+                                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                    </button>
+                                  )}
+                                  
+                                  <div className="mb-4 pr-10 pb-2 border-b-2 border-dashed border-slate-500 relative z-20">
+                                    <p className="text-[14px] font-extrabold text-white">ตัวอย่างผลงาน</p>
+                                  </div>
+                                  
+                                  <div className="flex-1 relative z-20">
+                                    <ul className="space-y-2">
+                                      {(Array.isArray(group.showcase_title) ? group.showcase_title : []).length > 0 ? (
+                                        group.showcase_title.map((showcase, i) => (
+                                          <li key={i} className="flex gap-3 text-[14px] font-medium text-white leading-snug">
+                                            <span>{showcase.order}.</span>
+                                            <span>{showcase.name}</span>
+                                          </li>
+                                        ))
+                                      ) : (
+                                        <li className="text-[14px] font-medium text-slate-400">ยังไม่มีข้อมูลผลงาน</li>
+                                      )}
+                                    </ul>
+                                  </div>
+                                </div>
+                              </div>
+
+                            </motion.div>
+                          );
+                        })}
+                      </AnimatePresence>
+                    </div>
+
+                  </div>
+                )}
               </div>
             </FadeInSection>
           </section>
 
-          {/* 🌟 6. ห้องปฏิบัติการบริการ (มี BannerEditBtn) */}
+          {/* 🌟 6. ห้องปฏิบัติการบริการ */}
           <section>
             <FadeInSection delay="0.2s">
               <div className={sectionWrapperGlass}>
@@ -612,40 +1070,91 @@ export default function Department() {
             </FadeInSection>
           </section>
 
-          {/* 🌟 7. โอกาสทางวิชาชีพ (มี BannerEditBtn) */}
+          {/* 🌟 7. ความร่วมมือและการสนับสนุน (Partnerships) */}
           <section>
             <FadeInSection delay="0.2s">
               <div className={sectionWrapperGlass}>
                 <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-10 max-w-4xl mx-auto relative">
                   <div className="flex-1 w-full flex justify-center items-start gap-3">
                     <div className="flex flex-col items-center">
-                      <SectionBanner text={pageInfo.banner_career_title || "โอกาสทางวิชาชีพ"} variant="website" />
-                      {pageInfo.banner_career_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageInfo.banner_career_subtitle}</p>}
+                      <SectionBanner text={pageInfo.banner_partnership_title || "ความร่วมมือและการสนับสนุน"} variant="handshake" />
+                      {pageInfo.banner_partnership_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageInfo.banner_partnership_subtitle}</p>}
                     </div>
-                    {canManage && <BannerEditBtn onClick={() => openBannerModal('banner_career')} className="mt-2 md:mt-4" />}
+                    {canManage && <BannerEditBtn onClick={() => openBannerModal('banner_partnership')} className="mt-2 md:mt-4" />}
                   </div>
-                  {canManage && <button onClick={() => openModal('career')} className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-purple-700 shrink-0 md:absolute right-0 top-4">+ เพิ่มอาชีพ</button>}
+                  {canManage && <button onClick={() => openModal('partnership')} className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-purple-700 shrink-0 md:absolute right-0 top-4 shadow-md">+ เพิ่มความร่วมมือ</button>}
                 </div>
                 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 md:gap-5">
-                  {loading ? <p className="col-span-5 text-center text-slate-400">กำลังโหลด...</p> : careersData.map((career, idx) => (
-                    <FadeInSection key={career.id} delay={`${(idx % 5) * 0.08}s`} className="h-full">
-                      <div className={`p-6 flex flex-col items-center justify-between text-center h-full min-h-[160px] ${bentoGlass} hover:-translate-y-2 group relative`}>
-                        <span className="text-[11px] font-black text-purple-700 bg-purple-50 border border-purple-200 px-3 py-1 rounded-full mb-3 z-10">
-                          อาชีพที่ {career.sub_category || idx + 1}
-                        </span>
-                        <div className="my-auto py-2 z-10">
-                          <h3 className="text-[15px] sm:text-[16px] font-extrabold text-slate-900 leading-snug whitespace-pre-line">
-                            {career.title}
-                          </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {loading ? <p className="col-span-3 text-center text-slate-400">กำลังโหลด...</p> : partnershipData.map((item, idx) => {
+                    const theme = ALL_THEMES.find(t => t.value === item.theme_color) || ALL_THEMES[0];
+                    return (
+                      <div key={item.id} className="relative bg-white rounded-[2.5rem] p-8 border border-slate-100 shadow-[0_8px_30px_rgba(0,0,0,0.03)] hover:shadow-[0_15px_40px_rgba(0,0,0,0.08)] hover:-translate-y-1 transition-all duration-500 group flex flex-col h-full overflow-hidden">
+                        {canManage && <ActionButtons onEdit={() => openModal('partnership', item)} onDelete={() => handleDelete(item)} />}
+                        
+                        {/* 🖼️ ส่วนแสดงรูปภาพหรือกล่องสี (แทนที่ไอคอนเดิม) */}
+                        <div className={`w-full h-40 sm:h-48 rounded-2xl mb-6 shadow-sm overflow-hidden flex items-center justify-center shrink-0 ${!item.image_url ? theme.bg : 'bg-slate-100'}`}>
+                          {item.image_url ? (
+                            <img src={item.image_url} alt={item.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                          ) : (
+                            <span className="text-white/60 font-bold tracking-widest uppercase text-sm">No Image</span>
+                          )}
                         </div>
-                        <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mt-3 z-10 whitespace-pre-line">
-                          {career.subtitle}
-                        </p>
-                        {canManage && <ActionButtons onEdit={() => openModal('career', career)} onDelete={() => handleDelete(career)} positionClass="top-2 right-2" />}
+                        
+                        <div className="flex flex-col flex-1">
+                          <p className={`text-[11px] font-bold uppercase tracking-widest mb-1.5 ${theme.text}`}>{item.subtitle || 'เครือข่ายพันธมิตร'}</p>
+                          <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 mb-3 leading-snug">{item.title}</h3>
+                          <p className="text-[14px] text-slate-600 leading-relaxed font-medium whitespace-pre-line flex-1">
+                            {item.detail1}
+                          </p>
+                        </div>
                       </div>
-                    </FadeInSection>
-                  ))}
+                    );
+                  })}
+                </div>
+              </div>
+            </FadeInSection>
+          </section>
+
+          {/* 🌟 8. ชีวิตนักศึกษา (Student Life) */}
+          <section className="mb-20">
+            <FadeInSection delay="0.2s">
+              <div className={sectionWrapperGlass}>
+                <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-10 max-w-4xl mx-auto relative">
+                  <div className="flex-1 w-full flex justify-center items-start gap-3">
+                    <div className="flex flex-col items-center">
+                      <SectionBanner text={pageInfo.banner_student_life_title || "ชีวิตนักศึกษา BME"} variant="users" />
+                      {pageInfo.banner_student_life_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-6 md:-mt-10 mb-6 whitespace-pre-line">{pageInfo.banner_student_life_subtitle}</p>}
+                    </div>
+                    {canManage && <BannerEditBtn onClick={() => openBannerModal('banner_student_life')} className="mt-2 md:mt-4" />}
+                  </div>
+                  {canManage && <button onClick={() => openModal('student_life')} className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-purple-700 shrink-0 md:absolute right-0 top-4 shadow-md">+ เพิ่มกิจกรรม</button>}
+                </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {loading ? <p className="col-span-3 text-center text-slate-400">กำลังโหลด...</p> : studentLifeData.map((item, idx) => {
+                    const theme = ALL_THEMES.find(t => t.value === item.theme_color) || ALL_THEMES[0];
+                    return (
+                      <div key={item.id} className="relative bg-white rounded-[2.5rem] p-8 border border-slate-100 shadow-[0_8px_30px_rgba(0,0,0,0.03)] hover:shadow-[0_15px_40px_rgba(0,0,0,0.08)] hover:-translate-y-1 transition-all duration-500 group flex flex-col h-full overflow-hidden">
+                        {canManage && <ActionButtons onEdit={() => openModal('student_life', item)} onDelete={() => handleDelete(item)} />}
+                        
+                        {/* 🖼️ ส่วนแสดงรูปภาพหรือกล่องสี (แทนที่ไอคอน) */}
+                        <div className={`w-full h-40 sm:h-48 rounded-2xl mb-6 shadow-sm overflow-hidden flex items-center justify-center ${!item.image_url ? theme.bg : 'bg-slate-100'}`}>
+                          {item.image_url ? (
+                            <img src={item.image_url} alt={item.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                          ) : (
+                            <span className="text-white/60 font-bold tracking-widest uppercase text-sm">No Image</span>
+                          )}
+                        </div>
+                        
+                        <h3 className="text-xl font-extrabold text-slate-900 mb-3 leading-snug">{item.title}</h3>
+                        
+                        <p className="text-[14px] text-slate-600 leading-relaxed font-medium whitespace-pre-line flex-1">
+                          {item.detail1}
+                        </p>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </FadeInSection>
@@ -659,7 +1168,7 @@ export default function Department() {
         {canManage && showModal && (
           <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowModal(false)} />
-            <motion.form onSubmit={handleSave} initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} className="relative z-10 bg-white w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-[2rem] p-6 shadow-2xl border border-slate-100">
+            <motion.form onSubmit={handleSave} initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} className="relative z-10 bg-white w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-[2rem] p-6 shadow-2xl border border-slate-100">
               
               <h3 className="text-lg font-extrabold text-slate-900 mb-4 pb-3 border-b flex justify-between items-center">
                 <span>
@@ -675,7 +1184,6 @@ export default function Department() {
               
               <div className="space-y-4">
                 
-                {/* 📌 1. ฟอร์มสำหรับ หัวเว็บ */}
                 {formData.category === 'pageHeader' && (
                   <>
                     <div><label className="text-[11px] font-bold">ชื่อหัวเว็บ</label><input required className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.header_title || ''} onChange={e => setFormData({...formData, header_title: e.target.value})} /></div>
@@ -683,7 +1191,6 @@ export default function Department() {
                   </>
                 )}
 
-                {/* 📌 1.5 ฟอร์มสำหรับ แบนเนอร์ */}
                 {formData.category === 'banner' && (
                   <>
                     <div><label className="text-[11px] font-bold">ชื่อแบรนด์เนอร์</label><input required className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.title || ''} onChange={e => setFormData({...formData, title: e.target.value})} /></div>
@@ -691,7 +1198,6 @@ export default function Department() {
                   </>
                 )}
 
-                {/* 📌 2. ฟอร์มสำหรับ รายละเอียดหลักสูตร */}
                 {formData.category === 'courseDetails' && (
                   <>
                     <div className="grid grid-cols-2 gap-4">
@@ -715,14 +1221,12 @@ export default function Department() {
                   </>
                 )}
 
-                {/* 📌 3. ฟอร์มสำหรับ ปรัชญาสาขาวิชา */}
                 {formData.category === 'philosophy' && (
                   <>
                     <div><label className="text-[11px] font-bold">ปรัชญาสาขาวิชา</label><textarea rows="5" required className="w-full mt-1 p-3 border rounded-xl text-sm whitespace-pre-line" value={formData.philosophy || ''} onChange={e => setFormData({...formData, philosophy: e.target.value})} /></div>
                   </>
                 )}
                 
-                {/* 📌 4. ฟอร์มสำหรับ แก้ไขหน่วยงานต้นสังกัด */}
                 {formData.category === 'affiliation' && (
                   <>
                     <div><label className="text-[11px] font-bold">ป้ายกำกับ (เช่น มหาวิทยาลัย, คณะ, ภาควิชา)</label><input required className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.subtitle || ''} onChange={e => setFormData({...formData, subtitle: e.target.value})} /></div>
@@ -730,7 +1234,6 @@ export default function Department() {
                   </>
                 )}
 
-                {/* ส่วนอื่นๆ ของ Modal ที่ไม่ใช่ตารางหลัก */}
                 {formData.category === 'gallery' ? (
                   <div className="border border-slate-200 p-4 rounded-xl bg-slate-50">
                     <div><label className="text-[11px] font-bold">ลำดับภาพ</label><input required type="number" className="w-full mt-1 p-3 border rounded-xl text-sm mb-3" value={formData.sort_order} onChange={e => setFormData({...formData, sort_order: e.target.value})} /></div>
@@ -760,13 +1263,124 @@ export default function Department() {
                       </>
                     )}
 
+                    
+
                     {formData.category === 'group' && (
                       <>
-                        <div><label className="text-[11px] font-bold">รหัสกลุ่ม (ตัวเลข)</label><input required className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.sub_category} onChange={e => setFormData({...formData, sub_category: e.target.value})} /></div>
-                        <div><label className="text-[11px] font-bold">ชื่อกลุ่ม (ภาษาไทย)</label><input required className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} /></div>
-                        <div><label className="text-[11px] font-bold">ชื่อกลุ่ม (EN)</label><input className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.subtitle} onChange={e => setFormData({...formData, subtitle: e.target.value})} /></div>
-                        <div><label className="text-[11px] font-bold">รายละเอียด</label><textarea rows="3" className="w-full mt-1 p-3 border rounded-xl text-sm whitespace-pre-line" value={formData.detail1} onChange={e => setFormData({...formData, detail1: e.target.value})} /></div>
-                        <div><label className="text-[11px] font-bold">SVG Icon Path</label><input className="w-full mt-1 p-3 border rounded-xl text-sm" value={formData.detail2} onChange={e => setFormData({...formData, detail2: e.target.value})} /></div>
+                        {modalType === 'main' && (
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                            <div className="sm:col-span-3">
+                              <label className="text-[11px] font-bold">ลำดับ</label>
+                              <input required type="number" className="w-full mt-1 p-2.5 border rounded-xl text-sm" value={formData.sort_order || 1} onChange={e => setFormData({...formData, sort_order: e.target.value})} />
+                            </div>
+                            
+                            <div className="sm:col-span-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                              <label className="block text-[11px] font-bold text-slate-700 mb-3">ไอคอนแสดงผล (คลิกเพื่อเลือก)</label>
+                              <IconSelector 
+                                selectedIcon={formData.icon_name || 'clipboard'} 
+                                onSelect={(icon) => setFormData({...formData, icon_name: icon})} 
+                              />
+                            </div>
+
+                            <div className="sm:col-span-3 bg-slate-50 p-4 rounded-xl border border-slate-100">
+                              <label className="block text-[11px] font-bold text-slate-700 mb-3">ธีมสีของการ์ด (คลิกเพื่อเลือก)</label>
+                              <ThemeSelector 
+                                selectedTheme={formData.theme_color || 'purple-solid'} 
+                                onSelect={(theme) => setFormData({...formData, theme_color: theme})} 
+                              />
+                            </div>
+
+                            <div className="sm:col-span-3"><label className="text-[11px] font-bold">ชื่อกลุ่มสาขา (ภาษาไทย)</label><input required className="w-full mt-1 p-2.5 border rounded-xl text-sm" value={formData.title || ''} onChange={e => setFormData({...formData, title: e.target.value})} /></div>
+                            <div className="sm:col-span-3"><label className="text-[11px] font-bold">ชื่อกลุ่มสาขา (ภาษาอังกฤษ)</label><input className="w-full mt-1 p-2.5 border rounded-xl text-sm" value={formData.subtitle || ''} onChange={e => setFormData({...formData, subtitle: e.target.value})} /></div>
+                            <div className="sm:col-span-3"><label className="text-[11px] font-bold">คำอธิบายเพิ่มเติม</label><textarea rows="3" className="w-full mt-1 p-2.5 border rounded-xl text-sm whitespace-pre-line" value={formData.detail1 || ''} onChange={e => setFormData({...formData, detail1: e.target.value})} /></div>
+                          </div>
+                        )}
+
+                        {modalType === 'showcase' && (
+                          <div className="flex flex-col gap-4">
+                            <div className="bg-slate-50 p-5 rounded-xl border border-slate-200">
+                              <h4 className="text-sm font-extrabold text-slate-800 mb-4 pb-2 border-b border-slate-200">แก้ไขตัวอย่างผลงาน</h4>
+                              <div className="flex items-center gap-3 mb-2 px-1">
+                                <span className="w-16 text-[11px] font-bold text-slate-500 text-center">ลำดับ</span>
+                                <span className="flex-1 text-[11px] font-bold text-slate-500">ชื่อผลงาน</span>
+                                <span className="w-8"></span>
+                              </div>
+                              
+                              <div className="space-y-3 mb-4">
+                                {(formData.showcase_title || []).map((item, idx) => (
+                                  <div key={idx} className="flex gap-3 items-start">
+                                    <input 
+                                      type="number" 
+                                      className="w-16 p-2.5 border border-slate-300 rounded-xl text-sm text-center shadow-sm"
+                                      value={item.order} 
+                                      onChange={(e) => handleListChange('showcase_title', idx, 'order', e.target.value)} 
+                                    />
+                                    <input 
+                                      type="text" 
+                                      className="flex-1 p-2.5 border border-slate-300 rounded-xl text-sm shadow-sm"
+                                      placeholder="เช่น ระบบตรวจจับเม็ดเลือดแดง"
+                                      value={item.name} 
+                                      onChange={(e) => handleListChange('showcase_title', idx, 'name', e.target.value)} 
+                                    />
+                                    <button type="button" onClick={() => removeListItem('showcase_title', idx)} className="w-9 h-10 flex items-center justify-center text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                              
+                              <button type="button" onClick={() => addListItem('showcase_title')} className="w-full py-2.5 border-2 border-dashed border-slate-300 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 hover:border-slate-400 transition-all">
+                                + เพิ่มผลงาน
+                              </button>
+                            </div>
+                            
+                            <div>
+                              <label className="text-[11px] font-bold">ลิงก์ดูผลงานฉบับเต็ม (ถ้ามี)</label>
+                              <input type="url" className="w-full mt-1 p-2.5 border rounded-xl text-sm" placeholder="https://..." value={formData.showcase_link || ''} onChange={e => setFormData({...formData, showcase_link: e.target.value})} />
+                            </div>
+                          </div>
+                        )}
+
+                        {/* 💼 แบบฟอร์ม 3: แก้ไขเป้าหมายสายงาน (Careers) */}
+                        {modalType === 'careers' && (
+                          <div className="flex flex-col gap-4">
+                            <div className="bg-slate-50 p-5 rounded-xl border border-slate-200">
+                              <h4 className="text-sm font-extrabold text-slate-800 mb-4 pb-2 border-b border-slate-200">แก้ไขเป้าหมายสายงาน</h4>
+                              <div className="flex items-center gap-3 mb-2 px-1">
+                                <span className="w-16 text-[11px] font-bold text-slate-500 text-center">ลำดับ</span>
+                                <span className="flex-1 text-[11px] font-bold text-slate-500">ชื่อสายงาน</span>
+                                <span className="w-8"></span>
+                              </div>
+                              
+                              <div className="space-y-3 mb-4">
+                                {(formData.careers || []).map((item, idx) => (
+                                  <div key={idx} className="flex gap-3 items-start">
+                                    <input 
+                                      type="number" 
+                                      className="w-16 p-2.5 border border-slate-300 rounded-xl text-sm text-center shadow-sm"
+                                      value={item.order} 
+                                      onChange={(e) => handleListChange('careers', idx, 'order', e.target.value)} 
+                                    />
+                                    <input 
+                                      type="text" 
+                                      className="flex-1 p-2.5 border border-slate-300 rounded-xl text-sm shadow-sm"
+                                      placeholder="เช่น วิศวกรคลินิก"
+                                      value={item.name} 
+                                      onChange={(e) => handleListChange('careers', idx, 'name', e.target.value)} 
+                                    />
+                                    <button type="button" onClick={() => removeListItem('careers', idx)} className="w-9 h-10 flex items-center justify-center text-rose-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                              
+                              <button type="button" onClick={() => addListItem('careers')} className="w-full py-2.5 border-2 border-dashed border-slate-300 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 hover:border-slate-400 transition-all">
+                                + เพิ่มสายงาน
+                              </button>
+                            </div>
+                          </div>
+                        )}
                       </>
                     )}
 
@@ -830,6 +1444,67 @@ export default function Department() {
                   </>
                 ))}
               </div>
+              
+              {/* 🤝 แบบฟอร์ม 8-9: ความร่วมมือ และ ชีวิตนักศึกษา (อัปเดต UI รูปที่ 4) */}
+                    {(formData.category === 'partnership' || formData.category === 'student_life') && (
+                      <div className="flex flex-col gap-5">
+                        
+                        <div>
+                          <label className="text-[13px] font-bold text-slate-800">
+                            {formData.category === 'partnership' ? 'ความร่วมมือกับ' : 'กิจกรรม'}
+                          </label>
+                          <input required className="w-full mt-1 p-3 border border-slate-300 rounded-xl text-sm shadow-sm" value={formData.title || ''} onChange={e => setFormData({...formData, title: e.target.value})} />
+                        </div>
+
+                        <div>
+                          <label className="text-[13px] font-bold text-slate-800">คำอธิบาย</label>
+                          <textarea rows="4" className="w-full mt-1 p-3 border border-slate-300 rounded-xl text-sm whitespace-pre-line shadow-sm" value={formData.detail1 || ''} onChange={e => setFormData({...formData, detail1: e.target.value})} />
+                        </div>
+
+                        <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 shadow-sm">
+                          <label className="block text-[13px] font-bold text-slate-800 mb-3">ธีมสี</label>
+                          <ThemeSelector 
+                            selectedTheme={formData.theme_color || 'purple-solid'} 
+                            onSelect={(theme) => setFormData({...formData, theme_color: theme})} 
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          <div>
+                            <label className="text-[13px] font-bold text-slate-800 block mb-2">
+                              อัพโหลดไฟล์รูป <span className="text-[10px] text-slate-400 ml-2 font-normal">(แนะนำ: 800x600px หรืออัตราส่วน 4:3)</span>
+                            </label>
+                            <input 
+                              type="file" 
+                              accept="image/*" 
+                              onChange={handleImageUpload} 
+                              disabled={isUploading} 
+                              className="block w-full text-sm text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-bold file:bg-slate-200 file:text-slate-700 hover:file:bg-slate-300 transition-all border border-slate-300 rounded-xl p-1" 
+                            />
+                            {isUploading && <p className="text-xs text-blue-600 mt-2 animate-pulse font-bold">กำลังอัพโหลดรูปภาพ...</p>}
+                          </div>
+                          <div>
+                            <label className="text-[13px] font-bold text-slate-800 block mb-2">ลิงก์ไฟล์รูป</label>
+                            <input type="url" className="w-full p-2.5 border border-slate-300 rounded-xl text-sm shadow-sm" placeholder="https://..." value={formData.image_url || ''} onChange={e => setFormData({...formData, image_url: e.target.value})} />
+                          </div>
+                        </div>
+
+                        <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 shadow-sm min-h-[150px] flex flex-col">
+                          <label className="text-[13px] font-bold text-slate-800 mb-3">ตัวอย่างรูปที่แสดง</label>
+                          {formData.image_url ? (
+                            <div className="flex justify-center bg-white border border-slate-300 rounded-xl p-2 shadow-inner">
+                               <img src={formData.image_url} alt="Preview" className="max-h-[160px] w-auto object-contain rounded-lg" />
+                            </div>
+                          ) : (
+                            <div className="flex-1 flex items-center justify-center text-slate-400 text-sm border-2 border-dashed border-slate-300 rounded-xl bg-white">
+                              ยังไม่มีรูปภาพ
+                            </div>
+                          )}
+                        </div>
+
+                      </div>
+                    )}
+
               <div className="flex justify-end gap-2 mt-5 pt-4 border-t border-slate-100">
                 <button type="button" onClick={() => setShowModal(false)} disabled={isUploading || submitting} className="px-6 py-2.5 rounded-full text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">ยกเลิก</button>
                 <button type="submit" disabled={isUploading || submitting} className="px-8 py-2.5 rounded-full text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 shadow-md">
@@ -840,7 +1515,6 @@ export default function Department() {
           </div>
         )}
       </AnimatePresence>
-
     </div>
   );
 }
