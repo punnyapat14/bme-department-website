@@ -5,6 +5,28 @@ import ThailandAlumniMap from '../../components/ThailandAlumniMap';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../supabaseClient';
 
+// 📌 นำเข้าภาพตราสัญลักษณ์
+import bmeAlumni1 from '../../assets/BME_Alumni.png';
+import bmeAlumni2 from '../../assets/BME_Alumni2.png';
+
+// ==========================================
+// 📌 Component: ปุ่มจัดการ (Edit / Delete)
+// ==========================================
+const ActionButtons = ({ onEdit, onDelete, className = "justify-end" }) => (
+  <div className={`flex gap-2 ${className}`}>
+    {onEdit && (
+      <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(); }} className="p-1.5 bg-slate-400 text-white rounded-[10px] shadow-sm hover:bg-slate-500 active:scale-95 transition-all" title="แก้ไข">
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+      </button>
+    )}
+    {onDelete && (
+      <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete(); }} className="p-1.5 bg-rose-500 text-white rounded-[10px] shadow-sm hover:bg-rose-600 active:scale-95 transition-all" title="ลบ">
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+      </button>
+    )}
+  </div>
+);
+
 // ==========================================
 // 📌 Component: Interactive Donut Chart
 // ==========================================
@@ -105,7 +127,7 @@ export default function Directory() {
   // ⚙️ State จัดการแอดมิน (ฟอร์มตั้งค่าเพจและหมวดหมู่)
   const [showSettingsForm, setShowSettingsForm] = useState(false);
   const [settingsForm, setSettingsForm] = useState({});
-  const [formCategories, setFormCategories] = useState([]); // สำหรับจัดการ categories
+  const [formCategories, setFormCategories] = useState([]); 
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -236,7 +258,7 @@ export default function Directory() {
       setShowProfileForm(false);
       fetchDirectoryData();
       if(selectedAlumni && selectedAlumni.id === editingId) {
-          setSelectedAlumni(profileForm); // Update view if editing currently viewed
+          setSelectedAlumni(profileForm);
       }
     } catch (err) {
       console.error('Save profile error:', err);
@@ -293,7 +315,7 @@ export default function Directory() {
       const payload = { 
           page_title: settingsForm.page_title, 
           page_subtitle: settingsForm.page_subtitle,
-          categories: formCategories // บันทึก categories ที่แก้ไขแล้ว
+          categories: formCategories
       };
       const { error } = await supabase.from('alumni_settings').update(payload).eq('id', 1);
       if (error) throw error;
@@ -311,7 +333,7 @@ export default function Directory() {
   // ตัวแปร CSS
   // ---------------------------------------------------------------------------
   const bentoGlass = "rounded-[2.5rem] bg-white/85 backdrop-blur-2xl shadow-[0_8px_30px_rgba(0,0,0,0.04)] border border-slate-50 relative overflow-hidden";
-  const subCard = "bg-slate-50/60 rounded-[2rem] border border-slate-100 shadow-sm relative group"; // เพิ่ม relative และ group สำหรับปุ่มแก้ไข
+  const subCard = "bg-slate-50/60 rounded-[2rem] border border-slate-100 shadow-sm relative group";
   const inputClass = 'w-full px-4 py-3 rounded-xl bg-white border border-slate-200 focus:outline-none focus:border-purple-400 focus:ring-2 transition-all font-medium text-slate-900 text-sm';
   const labelClass = 'text-xs font-semibold text-slate-500 mb-1 block';
 
@@ -326,10 +348,10 @@ export default function Directory() {
             {canManageDirectory && (
                 <button 
                     onClick={openEditSettings} 
-                    className="absolute top-0 right-0 bg-white/90 p-2 rounded-xl shadow-sm border border-slate-200 text-slate-400 hover:text-purple-600 hover:border-purple-300 transition-all opacity-0 group-hover:opacity-100"
+                    className="absolute top-0 right-0 bg-slate-400 p-2.5 rounded-[10px] shadow-sm border border-slate-200 text-white hover:bg-slate-500 transition-all opacity-0 group-hover:opacity-100"
                     title="แก้ไขหัวข้อและคำอธิบาย"
                 >
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
                 </button>
             )}
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold mb-4 tracking-tight leading-[1.2] text-transparent bg-clip-text bg-gradient-to-r from-slate-900 via-purple-800 to-rose-600 drop-shadow-sm">
@@ -338,6 +360,38 @@ export default function Directory() {
             <p className="font-medium text-slate-600 text-lg leading-relaxed mx-auto max-w-2xl whitespace-pre-line">
               {settings.page_subtitle}
             </p>
+          </div>
+
+          {/* 📌 การ์ดศิษย์เก่าสาขาวิชา (Alumni Description & Logos) */}
+          <div className={`p-6 md:p-12 mb-12 ${bentoGlass} flex flex-col items-center text-center`}>
+              {/* ใช้ SectionBanner แบบเดียวกับทำเนียบศิษย์เก่า */}
+              <SectionBanner text="ศิษย์เก่าสาขาวิชา" variant="website" />
+              <p className="text-slate-600 font-medium leading-relaxed max-w-4xl mx-auto mb-12 text-sm md:text-[15px]">
+                  กว่าทศวรรษที่สาขาวิชาวิศวกรรมชีวการแพทย์ มหาวิทยาลัยเทคโนโลยีพระจอมเกล้าพระนครเหนือ ได้มุ่งมั่นหล่อหลอมและผลิตบัณฑิตคุณภาพออกสู่สังคม ศิษย์เก่าของเรากว่า 10 รุ่น ไม่เพียงแต่ก้าวเข้าไปเป็นฟันเฟืองชิ้นสำคัญในอุตสาหกรรมเครื่องมือแพทย์และสาธารณสุข แต่ยังเป็น <strong>'บุคลากรระดับแนวหน้า'</strong> ที่ร่วมขับเคลื่อนและยกระดับคุณภาพชีวิตของผู้คนในประเทศ การรวมตัวของเครือข่ายศิษย์เก่าแห่งนี้ จึงเปรียบเสมือนสะพานที่เชื่อมโยงความผูกพัน ถ่ายทอดประสบการณ์อันล้ำค่าจากรุ่นพี่สู่รุ่นน้อง เพื่อสร้างแรงบันดาลใจและสานต่อเจตนารมณ์ในการสร้างสรรค์นวัตกรรมทางการแพทย์ที่ยั่งยืนต่อไป
+              </p>
+
+              <h3 className="text-purple-900 font-black text-lg md:text-xl mb-6 tracking-tight">
+                  ตราสัญลักษณ์กลุ่มศิษย์เก่าสาขาวิชาวิศวกรรมชีวการแพทย์
+              </h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-4xl">
+                  {/* Logo 1 */}
+                  <div className="bg-white border border-purple-100 rounded-[2rem] p-8 md:p-10 flex flex-col items-center justify-center relative group min-h-[280px] shadow-[0_4px_20px_rgba(0,0,0,0.02)]">
+                      <img src={bmeAlumni1} alt="BME Alumni Logo 1" className="w-48 md:w-56 h-auto object-contain transition-transform duration-300 group-hover:scale-105" />
+                      <a href={bmeAlumni1} download="BME_Alumni.png" className="absolute bottom-6 px-5 py-2.5 bg-white border border-purple-200 text-purple-700 font-bold text-xs rounded-[10px] shadow-sm hover:bg-purple-600 hover:text-white transition-all opacity-0 group-hover:opacity-100 flex items-center gap-2">
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                          ดาวน์โหลดโลโก้
+                      </a>
+                  </div>
+                  {/* Logo 2 */}
+                  <div className="bg-white border border-purple-100 rounded-[2rem] p-8 md:p-10 flex flex-col items-center justify-center relative group min-h-[280px] shadow-[0_4px_20px_rgba(0,0,0,0.02)]">
+                      <img src={bmeAlumni2} alt="BME Alumni Logo 2" className="w-64 md:w-72 h-auto object-contain transition-transform duration-300 group-hover:scale-105" />
+                      <a href={bmeAlumni2} download="BME_Alumni2.png" className="absolute bottom-6 px-5 py-2.5 bg-white border border-purple-200 text-purple-700 font-bold text-xs rounded-[10px] shadow-sm hover:bg-purple-600 hover:text-white transition-all opacity-0 group-hover:opacity-100 flex items-center gap-2">
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                          ดาวน์โหลดโลโก้
+                      </a>
+                  </div>
+              </div>
           </div>
 
           <div className={`p-6 md:p-10 mb-12 ${bentoGlass}`}>
@@ -349,10 +403,10 @@ export default function Directory() {
               {canManageDirectory && (
                   <button 
                       onClick={openEditSettings} 
-                      className="absolute top-4 right-4 bg-slate-50 p-2 rounded-xl shadow-sm border border-slate-200 text-slate-400 hover:text-purple-600 transition-all opacity-0 group-hover:opacity-100 z-10"
+                      className="absolute top-4 right-4 bg-slate-400 p-2.5 rounded-[10px] shadow-sm border border-slate-200 text-white hover:bg-slate-500 transition-all opacity-0 group-hover:opacity-100 z-10"
                       title="ตั้งค่าหมวดหมู่สายอาชีพ"
                   >
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
                   </button>
               )}
 
@@ -420,13 +474,13 @@ export default function Directory() {
               
               <div className="flex gap-2 items-center">
                   <span className="px-3.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-bold">{filteredAlumni.length} คน</span>
-                  {/* ➕ ปุ่มเพิ่มข้อมูล (Admin) แบบชัดเจน */}
+                  {/* ➕ ปุ่มเพิ่มข้อมูล (Admin) */}
                   {canManageDirectory && (
                       <button 
                           onClick={openCreateProfile} 
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900 hover:bg-purple-700 text-white text-xs font-bold transition-colors shadow-sm cursor-pointer"
+                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] bg-[#0f172a] hover:bg-slate-800 text-white text-xs font-bold transition-colors shadow-sm cursor-pointer"
                       >
-                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"></path></svg>
+                          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M12 4v16m8-8H4"></path></svg>
                           เพิ่มศิษย์เก่า
                       </button>
                   )}
@@ -463,14 +517,10 @@ export default function Directory() {
                             <td className="px-6 py-4 text-sm min-w-[220px]"><span className="font-bold text-slate-800 block">{alumni.position}</span><span className="text-slate-500 text-xs mt-0.5 block font-medium">{alumni.company}</span></td>
                             {canManageDirectory && (
                             <td className="px-6 py-4 whitespace-nowrap text-right">
-                                <div className="flex gap-2 justify-end">
-                                    <button onClick={() => openEditProfile(alumni)} className="text-slate-500 hover:text-purple-600 bg-slate-100 hover:bg-purple-100 p-1.5 rounded-lg transition-colors cursor-pointer" title="แก้ไข">
-                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
-                                    </button>
-                                    <button onClick={() => deleteProfile(alumni.id, alumni.name)} className="text-slate-500 hover:text-rose-600 bg-slate-100 hover:bg-rose-100 p-1.5 rounded-lg transition-colors cursor-pointer" title="ลบ">
-                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                                    </button>
-                                </div>
+                                <ActionButtons 
+                                  onEdit={() => openEditProfile(alumni)} 
+                                  onDelete={() => deleteProfile(alumni.id, alumni.name)} 
+                                />
                             </td>
                             )}
                         </tr>
@@ -505,16 +555,16 @@ export default function Directory() {
                 <div className="flex gap-2">
                     <button 
                         onClick={() => openEditProfile(selectedAlumni)} 
-                        className="flex items-center gap-1.5 px-4 py-2 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-full text-sm font-bold border border-purple-200 transition-colors cursor-pointer"
+                        className="flex items-center gap-1.5 px-4 py-2 bg-slate-400 hover:bg-slate-500 text-white rounded-[10px] text-sm font-bold shadow-sm transition-colors cursor-pointer"
                     >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                         แก้ไข
                     </button>
                     <button 
                         onClick={() => deleteProfile(selectedAlumni.id, selectedAlumni.name)} 
-                        className="flex items-center gap-1.5 px-4 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-full text-sm font-bold border border-rose-200 transition-colors cursor-pointer"
+                        className="flex items-center gap-1.5 px-4 py-2 bg-rose-500 hover:bg-rose-600 text-white rounded-[10px] text-sm font-bold shadow-sm transition-colors cursor-pointer"
                     >
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                         ลบทิ้ง
                     </button>
                 </div>
@@ -535,12 +585,6 @@ export default function Directory() {
           <div className="flex flex-col lg:flex-row gap-8 items-start">
             <div className="w-full lg:w-80 flex-shrink-0 space-y-6">
               <div className="bg-white p-2 shadow-lg rounded-[2rem] border border-slate-100 relative group">
-                {/* ปุ่มแก้ไขรูปภาพ */}
-                {canManageDirectory && (
-                    <button onClick={() => openEditProfile(selectedAlumni)} className="absolute top-4 right-4 bg-white/90 p-2 rounded-full shadow-md text-slate-500 hover:text-purple-600 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                    </button>
-                )}
                 <img src={formatImageUrl(selectedAlumni.image_url) || "https://placehold.co/400x500?text=BME+Alumni"} alt={selectedAlumni.name} className="w-full h-80 object-cover rounded-[1.6rem] bg-slate-100" />
               </div>
               <div className={`${subCard} p-6`}>
@@ -582,7 +626,7 @@ export default function Directory() {
   );
 
   // ---------------------------------------------------------------------------
-  // ฟังก์ชันวาด Modals ฟอร์ม (ใส่ไว้ใน return หลักเพื่อความสะอาดของโค้ด)
+  // ฟังก์ชันวาด Modals ฟอร์ม
   // ---------------------------------------------------------------------------
   function renderModals() {
     return (
@@ -591,12 +635,14 @@ export default function Directory() {
         {canManageDirectory && showProfileForm && (
           <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-slate-900/70 backdrop-blur-md" onClick={() => setShowProfileForm(false)} />
-            <motion.form onSubmit={saveProfile} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} className="relative z-10 bg-white w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-[2rem] shadow-2xl">
-              <div className="p-5 border-b sticky top-0 bg-white z-10 flex justify-between items-center">
-                  <h3 className="font-black text-lg text-slate-800">{editingId ? '✏️ แก้ไขข้อมูลศิษย์เก่า' : '✨ เพิ่มข้อมูลศิษย์เก่าใหม่'}</h3>
-                  <button type="button" onClick={() => setShowProfileForm(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-rose-100 hover:text-rose-600 transition-colors cursor-pointer">✕</button>
+            <motion.form onSubmit={saveProfile} initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} className="relative z-10 bg-white w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-[2rem] shadow-2xl flex flex-col">
+              <div className="p-6 md:p-8 pb-4 border-b sticky top-0 bg-white z-10 flex justify-between items-center shrink-0">
+                  <h3 className="font-black text-xl text-slate-800 flex items-center gap-2">
+                    {editingId ? '✏️ แก้ไขข้อมูลศิษย์เก่า' : '✏️ เพิ่มข้อมูลศิษย์เก่าใหม่'}
+                  </h3>
+                  <button type="button" onClick={() => setShowProfileForm(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer text-slate-500">✕</button>
               </div>
-              <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="p-6 md:p-8 pt-2 grid grid-cols-1 md:grid-cols-2 gap-5 flex-1 scrollbar-thin scrollbar-thumb-slate-300 overflow-y-auto">
                 <div><label className={labelClass}>ชื่อ-นามสกุล *</label><input name="name" required value={profileForm.name} onChange={e => setProfileForm(p => ({...p, name: e.target.value}))} className={inputClass} placeholder="เช่น สมชาย ใจดี" /></div>
                 <div><label className={labelClass}>รุ่น (Generation) *</label><input type="number" required value={profileForm.generation} onChange={e => setProfileForm(p => ({...p, generation: e.target.value}))} className={inputClass} placeholder="เช่น 15" /></div>
                 <div><label className={labelClass}>หมวดหมู่สายอาชีพ</label>
@@ -615,7 +661,7 @@ export default function Directory() {
                 
                 <div className="md:col-span-2 p-4 bg-slate-50 rounded-xl border border-slate-200 mt-2">
                     <label className="flex items-center gap-3 cursor-pointer">
-                        <input type="checkbox" checked={profileForm.is_visible} onChange={e => setProfileForm(p => ({...p, is_visible: e.target.checked}))} className="w-5 h-5 accent-purple-600 rounded cursor-pointer" />
+                        <input type="checkbox" checked={profileForm.is_visible} onChange={e => setProfileForm(p => ({...p, is_visible: e.target.checked}))} className="w-5 h-5 accent-blue-600 rounded cursor-pointer" />
                         <div>
                             <span className="text-sm font-bold text-slate-800 block">แสดงโปรไฟล์นี้สู่สาธารณะ</span>
                             <span className="text-xs text-slate-500">หากติ๊กออก จะเห็นเฉพาะแอดมินเท่านั้น</span>
@@ -624,9 +670,9 @@ export default function Directory() {
                 </div>
                 {formError && <p className="md:col-span-2 text-rose-600 font-bold text-sm bg-rose-50 p-3 rounded-lg">{formError}</p>}
               </div>
-              <div className="p-5 border-t sticky bottom-0 bg-white flex justify-end gap-3 rounded-b-[2rem]">
-                  <button type="button" onClick={() => setShowProfileForm(false)} className="px-5 py-2.5 rounded-full text-sm font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">ยกเลิก</button>
-                  <button type="submit" disabled={submitting} className="px-6 py-2.5 rounded-full text-sm font-bold text-white bg-purple-600 hover:bg-purple-700 shadow-md shadow-purple-500/30 transition-all cursor-pointer flex items-center gap-2">
+              <div className="p-6 md:p-8 pt-4 border-t sticky bottom-0 bg-slate-50/50 flex justify-end gap-3 shrink-0">
+                  <button type="button" onClick={() => setShowProfileForm(false)} className="px-6 py-2.5 rounded-full text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">ยกเลิก</button>
+                  <button type="submit" disabled={submitting} className="px-8 py-2.5 rounded-full text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-md flex items-center gap-2 transition-all cursor-pointer">
                       {submitting ? 'กำลังบันทึก...' : (editingId ? 'บันทึกการแก้ไข' : 'เพิ่มข้อมูล')}
                   </button>
               </div>
@@ -638,15 +684,15 @@ export default function Directory() {
         {canManageDirectory && showSettingsForm && (
           <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-slate-900/70 backdrop-blur-md" onClick={() => setShowSettingsForm(false)} />
-            <motion.form onSubmit={saveSettings} className="relative z-10 bg-white w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-[2rem] shadow-2xl flex flex-col">
-              <div className="p-5 border-b sticky top-0 bg-white z-10 flex justify-between items-center">
-                  <h3 className="font-black text-lg flex items-center gap-2">⚙️ ตั้งค่าระบบทำเนียบศิษย์เก่า</h3>
-                  <button type="button" onClick={() => setShowSettingsForm(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-rose-100 hover:text-rose-600 transition-colors cursor-pointer">✕</button>
+            <motion.form onSubmit={saveSettings} className="relative z-10 bg-white w-full max-w-3xl max-h-[90vh] overflow-hidden rounded-[2rem] shadow-2xl flex flex-col">
+              <div className="p-6 md:p-8 pb-4 border-b sticky top-0 bg-white z-10 flex justify-between items-center shrink-0">
+                  <h3 className="font-black text-xl flex items-center gap-2 text-slate-900">✏️ ตั้งค่าระบบทำเนียบศิษย์เก่า</h3>
+                  <button type="button" onClick={() => setShowSettingsForm(false)} className="w-8 h-8 flex items-center justify-center rounded-full bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer text-slate-500">✕</button>
               </div>
               
-              <div className="p-6 space-y-6 flex-grow">
+              <div className="p-6 md:p-8 pt-2 space-y-6 flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-300">
                 {/* 1. ตั้งค่าข้อความ */}
-                <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200">
                     <h4 className="font-bold text-slate-800 mb-4 border-b border-slate-200 pb-2">1. ข้อความส่วนหัว (Header)</h4>
                     <div className="space-y-4">
                         <div><label className={labelClass}>หัวข้อหลัก (H1)</label><input value={settingsForm.page_title || ''} onChange={e => setSettingsForm(s => ({...s, page_title: e.target.value}))} className={inputClass} /></div>
@@ -655,48 +701,49 @@ export default function Directory() {
                 </div>
 
                 {/* 2. ตั้งค่าหมวดหมู่ */}
-                <div className="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                <div className="bg-slate-50 p-6 rounded-2xl border border-slate-200">
                     <div className="flex justify-between items-end mb-4 border-b border-slate-200 pb-2">
                         <h4 className="font-bold text-slate-800">2. หมวดหมู่สายอาชีพ (กราฟ Donut)</h4>
-                        <button type="button" onClick={addCategory} className="text-xs font-bold bg-slate-900 hover:bg-purple-600 text-white px-3 py-1.5 rounded-full transition-colors cursor-pointer">+ เพิ่มหมวดหมู่</button>
+                        <button type="button" onClick={addCategory} className="text-xs font-bold bg-[#0f172a] hover:bg-slate-800 text-white px-3 py-1.5 rounded-[10px] shadow-sm transition-colors cursor-pointer">+ เพิ่มหมวดหมู่</button>
                     </div>
                     
-                    <div className="space-y-4 max-h-[40vh] overflow-y-auto pr-2">
+                    <div className="space-y-4 pr-2">
                         {formCategories.map((cat, idx) => (
-                            <div key={idx} className="p-4 bg-white rounded-xl border border-slate-200 shadow-sm relative group">
-                                <button type="button" onClick={() => removeCategory(idx)} className="absolute top-2 right-2 text-slate-300 hover:text-rose-500 p-1 bg-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer" title="ลบหมวดหมู่นี้">✕</button>
+                            <div key={idx} className="p-5 bg-white rounded-xl border border-slate-200 shadow-sm relative group">
+                                <button type="button" onClick={() => removeCategory(idx)} className="absolute top-3 right-3 text-slate-300 hover:text-rose-500 p-1 bg-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer" title="ลบหมวดหมู่นี้">
+                                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                                </button>
                                 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                    <div><label className="text-[10px] font-bold text-slate-500 uppercase">ชื่อเต็ม (ใช้จับคู่ข้อมูล)</label>
-                                        <input value={cat.key} onChange={e => handleCategoryChange(idx, 'key', e.target.value)} className="w-full text-sm p-2 border rounded bg-slate-50 focus:bg-white" />
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div><label className="text-[10px] font-bold text-slate-500 uppercase mb-1 block">ชื่อเต็ม (ใช้จับคู่ข้อมูล)</label>
+                                        <input value={cat.key} onChange={e => handleCategoryChange(idx, 'key', e.target.value)} className="w-full text-sm px-3 py-2 border rounded-xl bg-slate-50 focus:bg-white border-slate-200" />
                                     </div>
-                                    <div className="flex gap-2">
-                                        <div className="flex-1"><label className="text-[10px] font-bold text-slate-500 uppercase">ป้ายในกราฟ (สั้น)</label>
-                                            <input value={cat.shortLabel} onChange={e => handleCategoryChange(idx, 'shortLabel', e.target.value)} className="w-full text-sm p-2 border rounded bg-slate-50 focus:bg-white" />
+                                    <div className="flex gap-3">
+                                        <div className="flex-1"><label className="text-[10px] font-bold text-slate-500 uppercase mb-1 block">ป้ายในกราฟ (สั้น)</label>
+                                            <input value={cat.shortLabel} onChange={e => handleCategoryChange(idx, 'shortLabel', e.target.value)} className="w-full text-sm px-3 py-2 border rounded-xl bg-slate-50 focus:bg-white border-slate-200" />
                                         </div>
-                                        <div className="w-20"><label className="text-[10px] font-bold text-slate-500 uppercase">สี HSL</label>
-                                            <input value={cat.color} onChange={e => handleCategoryChange(idx, 'color', e.target.value)} className="w-full text-xs p-2 border rounded bg-slate-50 focus:bg-white text-center" placeholder="hsl(0 0% 0%)" />
+                                        <div className="w-24"><label className="text-[10px] font-bold text-slate-500 uppercase mb-1 block">สี HSL</label>
+                                            <input value={cat.color} onChange={e => handleCategoryChange(idx, 'color', e.target.value)} className="w-full text-xs px-3 py-2 border rounded-xl bg-slate-50 focus:bg-white border-slate-200 text-center" placeholder="hsl(0 0% 0%)" />
                                         </div>
                                     </div>
-                                    <div className="md:col-span-2"><label className="text-[10px] font-bold text-slate-500 uppercase">คำอธิบายย่อย (EN)</label>
-                                        <input value={cat.subLabel} onChange={e => handleCategoryChange(idx, 'subLabel', e.target.value)} className="w-full text-sm p-2 border rounded bg-slate-50 focus:bg-white" />
+                                    <div className="md:col-span-2"><label className="text-[10px] font-bold text-slate-500 uppercase mb-1 block">คำอธิบายย่อย (EN)</label>
+                                        <input value={cat.subLabel} onChange={e => handleCategoryChange(idx, 'subLabel', e.target.value)} className="w-full text-sm px-3 py-2 border rounded-xl bg-slate-50 focus:bg-white border-slate-200" />
                                     </div>
-                                    <div className="md:col-span-2"><label className="text-[10px] font-bold text-slate-500 uppercase">คลาส CSS ป้ายกำกับ (Tailwind)</label>
-                                        <input value={cat.chip} onChange={e => handleCategoryChange(idx, 'chip', e.target.value)} className="w-full text-xs p-2 border rounded bg-slate-50 focus:bg-white font-mono" />
+                                    <div className="md:col-span-2"><label className="text-[10px] font-bold text-slate-500 uppercase mb-1 block">คลาส CSS ป้ายกำกับ (Tailwind)</label>
+                                        <input value={cat.chip} onChange={e => handleCategoryChange(idx, 'chip', e.target.value)} className="w-full text-xs px-3 py-2 border rounded-xl bg-slate-50 focus:bg-white border-slate-200 font-mono" />
                                     </div>
                                 </div>
                             </div>
                         ))}
                     </div>
                 </div>
-
                 {formError && <p className="text-rose-600 font-bold text-sm text-center">{formError}</p>}
               </div>
 
-              <div className="p-5 border-t sticky bottom-0 bg-white flex justify-end gap-3 rounded-b-[2rem]">
-                  <button type="button" onClick={() => setShowSettingsForm(false)} className="px-5 py-2.5 rounded-full text-sm font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">ยกเลิก</button>
-                  <button type="submit" disabled={submitting} className="px-6 py-2.5 rounded-full text-sm font-bold text-white bg-slate-900 hover:bg-black transition-all cursor-pointer flex items-center gap-2">
-                      {submitting ? 'กำลังบันทึก...' : '💾 บันทึกการตั้งค่าทั้งหมด'}
+              <div className="p-6 md:p-8 pt-4 border-t sticky bottom-0 bg-slate-50/50 flex justify-end gap-3 shrink-0">
+                  <button type="button" onClick={() => setShowSettingsForm(false)} className="px-6 py-2.5 rounded-full text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer">ยกเลิก</button>
+                  <button type="submit" disabled={submitting} className="px-8 py-2.5 rounded-full text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 transition-all cursor-pointer flex items-center gap-2 shadow-md">
+                      {submitting ? 'กำลังบันทึก...' : 'บันทึกการตั้งค่า'}
                   </button>
               </div>
             </motion.form>

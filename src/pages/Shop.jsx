@@ -31,32 +31,32 @@ const EMPTY_PRODUCT_FORM = { id: '', name: '', price: '', category: '', sale_per
 // 📌 Components ปุ่มจัดการ UI (แอดมิน)
 // ==========================================
 
-// 🔵🔴 ปุ่ม แก้ไข(น้ำเงิน) / ลบ(แดง) บนตัวการ์ดต่างๆ
+// ⚪🔴 ปุ่ม แก้ไข(เทา) / ลบ(แดง) บนตัวการ์ดต่างๆ
 const ActionButtons = ({ onEdit, onDelete, positionClass = "absolute top-3 right-3", hideDelete = false }) => (
-  <div className={`${positionClass} flex gap-1.5 z-30`}>
+  <div className={`${positionClass} flex gap-2 z-30`}>
     {onEdit && (
-      <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(); }} className="w-8 h-8 flex items-center justify-center bg-[#3b82f6] text-white rounded-[0.65rem] shadow-sm hover:bg-blue-600 transition-colors cursor-pointer" title="แก้ไข">
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+      <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onEdit(); }} className="w-8 h-8 flex items-center justify-center bg-slate-400 text-white rounded-[10px] shadow-sm hover:bg-slate-500 transition-colors cursor-pointer" title="แก้ไข">
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
       </button>
     )}
     {!hideDelete && onDelete && (
-      <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete(); }} className="w-8 h-8 flex items-center justify-center bg-[#ef4444] text-white rounded-[0.65rem] shadow-sm hover:bg-rose-600 transition-colors cursor-pointer" title="ลบทิ้ง">
-        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+      <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); onDelete(); }} className="w-8 h-8 flex items-center justify-center bg-rose-500 text-white rounded-[10px] shadow-sm hover:bg-rose-600 transition-colors cursor-pointer" title="ลบทิ้ง">
+        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
       </button>
     )}
   </div>
 );
 
-// ⚪ ปุ่มแก้ไขแบนเนอร์สีเทา
+// ⚪ ปุ่มแก้ไขแบนเนอร์
 const BannerEditButton = ({ onClick, title = "แก้ไข" }) => (
-  <button onClick={onClick} title={title} className="w-9 h-9 bg-white border border-slate-200 text-slate-500 hover:text-[#3b82f6] hover:border-blue-300 rounded-[0.8rem] shadow-sm transition-all cursor-pointer flex items-center justify-center shrink-0">
-     <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+  <button onClick={onClick} title={title} className="w-9 h-9 bg-white border border-slate-200 text-slate-400 hover:text-slate-600 hover:bg-slate-50 hover:border-slate-300 rounded-[10px] shadow-sm transition-all cursor-pointer flex items-center justify-center shrink-0">
+     <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
   </button>
 );
 
 // ⚫ ปุ่มเพิ่มข้อมูลสีดำ
 const AddButton = ({ onClick, text }) => (
-  <button onClick={onClick} className="px-4 py-2 h-9 bg-[#0f172a] text-white rounded-[0.8rem] text-xs font-bold shadow-sm hover:bg-slate-800 transition-all cursor-pointer flex items-center gap-1.5 shrink-0">
+  <button onClick={onClick} className="px-4 py-2 h-9 bg-[#0f172a] text-white rounded-[10px] text-xs font-bold shadow-sm hover:bg-slate-800 transition-all cursor-pointer flex items-center gap-1.5 shrink-0">
      <span className="text-sm font-normal leading-none">+</span> {text}
   </button>
 );
@@ -344,8 +344,8 @@ export default function Shop() {
           
           {/* ⚙️ ปุ่มแก้ไข Header (ปุ่มสีน้ำเงินทรงสี่เหลี่ยม เหมือนหน้าอื่นๆ) */}
           {canManageShop && (
-             <button onClick={() => openSettings('header')} className="absolute top-0 right-0 md:-right-8 w-11 h-11 bg-[#3b82f6] text-white rounded-2xl shadow-sm hover:bg-blue-600 flex items-center justify-center cursor-pointer z-20 transition-all">
-               <svg className="w-[22px] h-[22px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+             <button onClick={() => openSettings('header')} className="absolute top-0 right-0 md:-right-8 w-11 h-11 bg-slate-400 text-white rounded-[14px] shadow-sm hover:bg-slate-500 flex items-center justify-center cursor-pointer z-20 transition-all">
+               <svg className="w-[22px] h-[22px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
              </button>
           )}
 

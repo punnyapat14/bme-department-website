@@ -125,56 +125,172 @@ export const GRADIENT_THEMES = [
 export const ALL_THEMES = [...SOLID_THEMES, ...GRADIENT_THEMES];
 
 // ==========================================
-// 📌 3. ไอคอน (Icons)
+// 📌 3. ไอคอน (Icons) - อัปเดตเพิ่มไอคอนและจัดหมวดหมู่ใหม่
 // ==========================================
-export const AVAILABLE_ICONS = [
-  { value: 'house', label: 'บ้าน', iconClass: 'fa-solid fa-house' },
-  { value: 'building', label: 'เมือง/ตึก', iconClass: 'fa-solid fa-city' },
-  { value: 'folder-open', label: 'โฟลเดอร์', iconClass: 'fa-solid fa-folder-open' },
-  { value: 'file', label: 'ไฟล์', iconClass: 'fa-solid fa-file' },
-  { value: 'file-pdf', label: 'ไฟล์ PDF', iconClass: 'fa-solid fa-file-pdf' },
-  { value: 'clipboard', label: 'คลิปบอร์ด', iconClass: 'fa-solid fa-clipboard' },
-  { value: 'paperclip', label: 'คลิปกระดาษ', iconClass: 'fa-solid fa-paperclip' },
-  { value: 'book', label: 'หนังสือ', iconClass: 'fa-solid fa-book' },
-  { value: 'calendar', label: 'ปฏิทิน', iconClass: 'fa-solid fa-calendar' },
-  { value: 'print', label: 'ปริ้นเตอร์', iconClass: 'fa-solid fa-print' },
-  { value: 'pen-to-square', label: 'แก้ไข', iconClass: 'fa-solid fa-pen-to-square' },
-  { value: 'trash-can', label: 'ถังขยะ', iconClass: 'fa-solid fa-trash-can' },
-  { value: 'hospital', label: 'โรงพยาบาล', iconClass: 'fa-solid fa-hospital' },
-  { value: 'heart', label: 'หัวใจ', iconClass: 'fa-solid fa-heart' },
-  { value: 'heart-pulse', label: 'คลื่นหัวใจ', iconClass: 'fa-solid fa-heart-pulse' },
-  { value: 'dna', label: 'DNA', iconClass: 'fa-solid fa-dna' },
-  { value: 'flask', label: 'หลอดทดลอง', iconClass: 'fa-solid fa-flask' },
-  { value: 'brain', label: 'สมอง', iconClass: 'fa-solid fa-brain' },
-  { value: 'virus-covid', label: 'ไวรัส', iconClass: 'fa-solid fa-virus-covid' },
-  { value: 'robot', label: 'หุ่นยนต์', iconClass: 'fa-solid fa-robot' },
-  { value: 'microchip', label: 'ไมโครชิพ', iconClass: 'fa-solid fa-microchip' },
-  { value: 'gear', label: 'เฟือง', iconClass: 'fa-solid fa-gear' },
-  { value: 'screwdriver-wrench', label: 'ซ่อมแซม', iconClass: 'fa-solid fa-screwdriver-wrench' },
-  { value: 'database', label: 'ฐานข้อมูล', iconClass: 'fa-solid fa-database' },
-  { value: 'code', label: 'โค้ด', iconClass: 'fa-solid fa-code' },
-  { value: 'lightbulb', label: 'หลอดไฟ', iconClass: 'fa-solid fa-lightbulb' },
-  { value: 'users', label: 'ผู้ใช้', iconClass: 'fa-solid fa-users' },
-  { value: 'handshake', label: 'จับมือ', iconClass: 'fa-solid fa-handshake' },
-  { value: 'address-book', label: 'สมุดชื่อ', iconClass: 'fa-solid fa-address-book' },
-  { value: 'address-card', label: 'นามบัตร', iconClass: 'fa-solid fa-address-card' },
-  { value: 'phone', label: 'โทรศัพท์', iconClass: 'fa-solid fa-phone' },
-  { value: 'comments', label: 'แชท', iconClass: 'fa-solid fa-comments' },
-  { value: 'link', label: 'ลิงก์', iconClass: 'fa-solid fa-link' },
-  { value: 'newspaper', label: 'ข่าวสาร', iconClass: 'fa-solid fa-newspaper' },
-  { value: 'graduation-cap', label: 'ปริญญา', iconClass: 'fa-solid fa-graduation-cap' },
-  { value: 'user-graduate', label: 'บัณฑิต', iconClass: 'fa-solid fa-user-graduate' },
-  { value: 'award', label: 'รางวัล', iconClass: 'fa-solid fa-award' },
-  { value: 'hands-clapping', label: 'ปรบมือ', iconClass: 'fa-solid fa-hands-clapping' },
-  { value: 'globe', label: 'ลูกโลก', iconClass: 'fa-solid fa-globe' },
-  { value: 'location-dot', label: 'โลเคชัน', iconClass: 'fa-solid fa-location-dot' },
-  { value: 'image', label: 'รูปภาพ', iconClass: 'fa-solid fa-image' },
-  { value: 'cloud', label: 'คลาวด์', iconClass: 'fa-solid fa-cloud' }
+export const ICON_CATEGORIES = [
+  {
+    category: 'ทั่วไป (General)',
+    icons: [
+      { value: 'house', label: 'บ้าน', iconClass: 'fa-solid fa-house' },
+      { value: 'building', label: 'เมือง/ตึก', iconClass: 'fa-solid fa-city' },
+      { value: 'folder-open', label: 'โฟลเดอร์', iconClass: 'fa-solid fa-folder-open' },
+      { value: 'calendar', label: 'ปฏิทิน', iconClass: 'fa-solid fa-calendar' },
+      { value: 'pen-to-square', label: 'แก้ไข', iconClass: 'fa-solid fa-pen-to-square' },
+      { value: 'trash-can', label: 'ถังขยะ', iconClass: 'fa-solid fa-trash-can' },
+      { value: 'image', label: 'รูปภาพ', iconClass: 'fa-solid fa-image' },
+      { value: 'eye', label: 'ตา', iconClass: 'fa-solid fa-eye' },
+      { value: 'eye-slash', label: 'ปิดตา', iconClass: 'fa-solid fa-eye-slash' },
+      { value: 'check', label: 'ถูก', iconClass: 'fa-solid fa-check' },
+      { value: 'xmark', label: 'ผิด', iconClass: 'fa-solid fa-xmark' },
+      { value: 'square-check', label: 'ติ๊กถูก', iconClass: 'fa-solid fa-square-check' },
+      { value: 'square-xmark', label: 'ติ๊กผิด', iconClass: 'fa-solid fa-square-xmark' },
+      { value: 'thumbtack', label: 'หมุด', iconClass: 'fa-solid fa-thumbtack' },
+      { value: 'fire', label: 'ไฟ', iconClass: 'fa-solid fa-fire' },
+      { value: 'hourglass-start', label: 'นาฬิกาทราย', iconClass: 'fa-solid fa-hourglass-start' },
+      { value: 'glasses', label: 'แว่นตา', iconClass: 'fa-solid fa-glasses' },
+    ]
+  },
+  {
+    category: 'ระบบและความปลอดภัย (System & Security)',
+    icons: [
+      { value: 'right-to-bracket', label: 'เข้า', iconClass: 'fa-solid fa-right-to-bracket' },
+      { value: 'arrow-right-from-bracket', label: 'ออก', iconClass: 'fa-solid fa-arrow-right-from-bracket' },
+      { value: 'lock', label: 'ล็อค', iconClass: 'fa-solid fa-lock' },
+      { value: 'unlock', label: 'ปลดล็อค', iconClass: 'fa-solid fa-unlock' },
+      { value: 'key', label: 'กุญแจ', iconClass: 'fa-solid fa-key' },
+      { value: 'helmet-safety', label: 'หมวกนิรภัย', iconClass: 'fa-solid fa-helmet-safety' },
+    ]
+  },
+  {
+    category: 'เอกสารและข้อมูล (Document & Data)',
+    icons: [
+      { value: 'file', label: 'ไฟล์', iconClass: 'fa-solid fa-file' },
+      { value: 'file-pdf', label: 'ไฟล์ PDF', iconClass: 'fa-solid fa-file-pdf' },
+      { value: 'file-word', label: 'Word File', iconClass: 'fa-solid fa-file-word' },
+      { value: 'file-excel', label: 'Excel File', iconClass: 'fa-solid fa-file-excel' },
+      { value: 'clipboard', label: 'คลิปบอร์ด', iconClass: 'fa-solid fa-clipboard' },
+      { value: 'paperclip', label: 'คลิปกระดาษ', iconClass: 'fa-solid fa-paperclip' },
+      { value: 'print', label: 'ปริ้นเตอร์', iconClass: 'fa-solid fa-print' },
+      { value: 'database', label: 'ฐานข้อมูล', iconClass: 'fa-solid fa-database' },
+      { value: 'cloud', label: 'คลาวด์', iconClass: 'fa-solid fa-cloud' },
+      { value: 'upload', label: 'อัพโหลด', iconClass: 'fa-solid fa-upload' },
+      { value: 'download', label: 'ดาวน์โหลด', iconClass: 'fa-solid fa-download' },
+    ]
+  },
+  {
+    category: 'สถิติและกราฟ (Charts & Analytics)',
+    icons: [
+      { value: 'chart-bar', label: 'Chart Bar', iconClass: 'fa-solid fa-chart-bar' },
+      { value: 'chart-column', label: 'Chart Column', iconClass: 'fa-solid fa-chart-column' },
+      { value: 'chart-diagram', label: 'Chart Diagram', iconClass: 'fa-solid fa-chart-diagram' },
+      { value: 'chart-gantt', label: 'Chart Gantt', iconClass: 'fa-solid fa-chart-gantt' },
+      { value: 'chart-line', label: 'Chart Line', iconClass: 'fa-solid fa-chart-line' },
+      { value: 'chart-pie', label: 'Chart Pie', iconClass: 'fa-solid fa-chart-pie' },
+    ]
+  },
+  {
+    category: 'ธุรกิจและการเงิน (Business & Finance)',
+    icons: [
+      { value: 'wallet', label: 'กระเป๋าตังค์', iconClass: 'fa-solid fa-wallet' },
+      { value: 'money-bills', label: 'เงิน', iconClass: 'fa-solid fa-money-bills' },
+      { value: 'receipt', label: 'ใบเสร็จ', iconClass: 'fa-solid fa-receipt' },
+    ]
+  },
+  {
+    category: 'เทคโนโลยีและสื่อ (Technology & Media)',
+    icons: [
+      { value: 'computer', label: 'คอมพิวเตอร์', iconClass: 'fa-solid fa-computer' },
+      { value: 'keyboard', label: 'คีย์บอร์ด', iconClass: 'fa-solid fa-keyboard' },
+      { value: 'headset', label: 'หูฟัง', iconClass: 'fa-solid fa-headset' },
+      { value: 'video', label: 'วิดีโอ', iconClass: 'fa-solid fa-video' },
+      { value: 'wifi', label: 'ไวไฟ', iconClass: 'fa-solid fa-wifi' },
+      { value: 'qrcode', label: 'QR', iconClass: 'fa-solid fa-qrcode' },
+      { value: 'robot', label: 'หุ่นยนต์', iconClass: 'fa-solid fa-robot' },
+      { value: 'microchip', label: 'ไมโครชิพ', iconClass: 'fa-solid fa-microchip' },
+      { value: 'gear', label: 'เฟือง', iconClass: 'fa-solid fa-gear' },
+      { value: 'screwdriver-wrench', label: 'ซ่อมแซม', iconClass: 'fa-solid fa-screwdriver-wrench' },
+      { value: 'code', label: 'โค้ด', iconClass: 'fa-solid fa-code' },
+      { value: 'lightbulb', label: 'หลอดไฟ', iconClass: 'fa-solid fa-lightbulb' },
+    ]
+  },
+  {
+    category: 'ยานพาหนะและการเดินทาง (Vehicles & Travel)',
+    icons: [
+      { value: 'car-rear', label: 'รถยนต์', iconClass: 'fa-solid fa-car-rear' },
+      { value: 'motorcycle', label: 'มอเตอร์ไซค์', iconClass: 'fa-solid fa-motorcycle' },
+      { value: 'bicycle', label: 'จักรยาน', iconClass: 'fa-solid fa-bicycle' },
+      { value: 'train', label: 'รถไฟ', iconClass: 'fa-solid fa-train' },
+      { value: 'train-tram', label: 'รถไฟฟ้า', iconClass: 'fa-solid fa-train-tram' },
+      { value: 'plane', label: 'เครื่องบิน', iconClass: 'fa-solid fa-plane' },
+      { value: 'plane-departure', label: 'สนามบิน', iconClass: 'fa-solid fa-plane-departure' },
+      { value: 'ferry', label: 'เรือ', iconClass: 'fa-solid fa-ferry' },
+      { value: 'compass', label: 'เข็มทิศ', iconClass: 'fa-solid fa-compass' },
+      { value: 'earth-americas', label: 'โลก (ทวีป)', iconClass: 'fa-solid fa-earth-americas' },
+    ]
+  },
+  {
+    category: 'การแพทย์และวิทย์ (Medical & Science)',
+    icons: [
+      { value: 'hospital', label: 'โรงพยาบาล', iconClass: 'fa-solid fa-hospital' },
+      { value: 'heart', label: 'หัวใจ', iconClass: 'fa-solid fa-heart' },
+      { value: 'heart-pulse', label: 'คลื่นหัวใจ', iconClass: 'fa-solid fa-heart-pulse' },
+      { value: 'pills', label: 'ยา', iconClass: 'fa-solid fa-pills' },
+      { value: 'dna', label: 'DNA', iconClass: 'fa-solid fa-dna' },
+      { value: 'bacterium', label: 'แบคทีเรีย', iconClass: 'fa-solid fa-bacterium' },
+      { value: 'virus-covid', label: 'ไวรัส', iconClass: 'fa-solid fa-virus-covid' },
+      { value: 'flask', label: 'หลอดทดลอง', iconClass: 'fa-solid fa-flask' },
+      { value: 'microscope', label: 'Microscope', iconClass: 'fa-solid fa-microscope' },
+      { value: 'brain', label: 'สมอง', iconClass: 'fa-solid fa-brain' },
+    ]
+  },
+  {
+    category: 'การศึกษาและเครื่องมือ (Education & Tools)',
+    icons: [
+      { value: 'school-flag', label: 'โรงเรียน', iconClass: 'fa-solid fa-school-flag' },
+      { value: 'book', label: 'หนังสือ', iconClass: 'fa-solid fa-book' },
+      { value: 'pencil', label: 'ดินสอ', iconClass: 'fa-solid fa-pencil' },
+      { value: 'marker', label: 'ปากกา', iconClass: 'fa-solid fa-marker' },
+      { value: 'eraser', label: 'ยางลบ', iconClass: 'fa-solid fa-eraser' },
+      { value: 'compass-drafting', label: 'วงเวียน', iconClass: 'fa-solid fa-compass-drafting' },
+      { value: 'newspaper', label: 'ข่าวสาร', iconClass: 'fa-solid fa-newspaper' },
+      { value: 'graduation-cap', label: 'ปริญญา', iconClass: 'fa-solid fa-graduation-cap' },
+      { value: 'user-graduate', label: 'บัณฑิต', iconClass: 'fa-solid fa-user-graduate' },
+      { value: 'award', label: 'ถ้วยรางวัล', iconClass: 'fa-solid fa-award' },
+      { value: 'medal', label: 'เหรียญรางวัล', iconClass: 'fa-solid fa-medal' },
+      { value: 'hands-clapping', label: 'ปรบมือ', iconClass: 'fa-solid fa-hands-clapping' },
+    ]
+  },
+  {
+    category: 'เกมและสันทนาการ (Gaming & Recreation)',
+    icons: [
+      { value: 'gamepad', label: 'เกม', iconClass: 'fa-solid fa-gamepad' },
+      { value: 'dice', label: 'ลูกเต๋า', iconClass: 'fa-solid fa-dice' },
+      { value: 'puzzle-piece', label: 'จิ๊กซอว์', iconClass: 'fa-solid fa-puzzle-piece' },
+      { value: 'chess', label: 'หมากรุก', iconClass: 'fa-solid fa-chess' },
+    ]
+  },
+  {
+    category: 'บุคคลและการติดต่อ (People & Contact)',
+    icons: [
+      { value: 'users', label: 'ผู้ใช้', iconClass: 'fa-solid fa-users' },
+      { value: 'handshake', label: 'จับมือ', iconClass: 'fa-solid fa-handshake' },
+      { value: 'address-book', label: 'สมุดชื่อ', iconClass: 'fa-solid fa-address-book' },
+      { value: 'address-card', label: 'นามบัตร', iconClass: 'fa-solid fa-address-card' },
+      { value: 'phone', label: 'โทรศัพท์', iconClass: 'fa-solid fa-phone' },
+      { value: 'comments', label: 'แชท', iconClass: 'fa-solid fa-comments' },
+      { value: 'link', label: 'ลิงก์', iconClass: 'fa-solid fa-link' },
+      { value: 'location-dot', label: 'โลเคชัน', iconClass: 'fa-solid fa-location-dot' },
+      { value: 'globe', label: 'ลูกโลก', iconClass: 'fa-solid fa-globe' },
+    ]
+  }
 ];
+export const AVAILABLE_ICONS = ICON_CATEGORIES.flatMap(cat => cat.icons);
 
 export const getIconSvg = (iconName, className = "") => {
   const foundIcon = AVAILABLE_ICONS.find(i => i.value === iconName) || AVAILABLE_ICONS.find(i => i.value === 'clipboard');
   let finalClass = className;
+  
+  // ลบคลาสที่กำหนดขนาดออก เพื่อให้เราคุมขนาด font-size ได้เอง
   const cleanSizeClass = className.replace(/\b(w-\S+|h-\S+)\b/g, "").trim();
 
   if (className.includes("w-8") || className.includes("w-7")) {
@@ -246,26 +362,40 @@ export const ThemeSelector = ({ selectedTheme, onSelect }) => {
 };
 
 // ==========================================
-// 📌 5. Component: ตัวเลือกไอคอน (IconSelector)
+// 📌 5. Component: ตัวเลือกไอคอน (IconSelector) - อัปเดตให้รองรับหมวดหมู่
 // ==========================================
 export const IconSelector = ({ selectedIcon, onSelect }) => {
   return (
-    <div className="bg-white p-2 rounded-xl border border-slate-200 shadow-inner">
-      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 max-h-64 overflow-y-auto p-1 scrollbar-thin scrollbar-thumb-slate-200">
-        {AVAILABLE_ICONS.map((icon) => (
-          <button
-            key={icon.value}
-            type="button"
-            onClick={() => onSelect(icon.value)}
-            className={`flex flex-col items-center justify-center p-2 gap-1 rounded-lg border transition-all ${
-              selectedIcon === icon.value 
-                ? 'border-blue-500 bg-blue-50 text-blue-600 shadow-sm ring-1 ring-blue-500' 
-                : 'border-slate-100 bg-white text-slate-500 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-700'
-            }`}
-          >
-            <i className={`${icon.iconClass} text-lg mb-1`}></i>
-            <span className="text-[9px] font-medium text-center leading-tight">{icon.label}</span>
-          </button>
+    <div className="bg-white p-3 rounded-xl border border-slate-200 shadow-inner max-h-[400px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-300">
+      <div className="space-y-6">
+        {ICON_CATEGORIES.map((categoryGroup, index) => (
+          <div key={index}>
+            {/* หัวข้อหมวดหมู่ */}
+            <h3 className="text-xs font-semibold text-slate-500 mb-3 px-1 border-b border-slate-100 pb-1">
+              {categoryGroup.category}
+            </h3>
+            
+            {/* รายการไอคอนในหมวดหมู่นั้น */}
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
+              {categoryGroup.icons.map((icon) => (
+                <button
+                  key={icon.value}
+                  type="button"
+                  onClick={() => onSelect(icon.value)}
+                  className={`flex flex-col items-center justify-center p-2 gap-1 rounded-lg border transition-all ${
+                    selectedIcon === icon.value 
+                      ? 'border-blue-500 bg-blue-50 text-blue-600 shadow-sm ring-1 ring-blue-500' 
+                      : 'border-slate-100 bg-white text-slate-500 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-700'
+                  }`}
+                >
+                  <i className={`${icon.iconClass} text-lg mb-1`}></i>
+                  <span className="text-[9px] font-medium text-center leading-tight">
+                    {icon.label}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
     </div>

@@ -17,7 +17,7 @@ const formatDate = (dateString) => {
 };
 
 // ==========================================
-// 📌 Components ย่อย (คงเดิม)
+// 📌 Components ย่อย
 // ==========================================
 const FadeInSection = ({ children, delay = "0s", className = "" }) => {
   const [isVisible, setVisible] = useState(false);
@@ -149,24 +149,29 @@ const WelcomeMask = ({ textScale, textOpacity, overlayOpacity, overlayPointer })
   </motion.div>
 );
 
-// 📌 Component: EditButton (ปุ่มดินสอสำหรับ Admin)
+// 📌 Component: EditButton (ปุ่มดินสอสำหรับ Admin แสดงตลอดเวลา)
 const EditButton = ({ onClick, className = "" }) => (
   <button 
-    onClick={onClick}
-    className={`absolute z-30 p-2 bg-purple-500 text-white rounded-lg shadow-md hover:bg-purple-600 transition-colors ${className}`}
+    type="button"
+    onClick={(e) => { e.preventDefault(); e.stopPropagation(); onClick(); }}
+    className={`absolute z-30 p-2 bg-slate-400 text-white rounded-[10px] shadow-sm hover:bg-slate-500 transition-all active:scale-95 cursor-pointer ${className}`}
+    title="แก้ไขข้อมูล"
   >
-    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
   </button>
 );
 
 const DestinationCard = ({ feature, isAdmin, onEdit }) => (
   <div className="relative w-full h-[400px] md:h-[450px] overflow-hidden rounded-3xl group cursor-pointer shadow-[0_8px_30px_rgba(0,0,0,0.06)] hover:shadow-[0_15px_40px_rgba(0,0,0,0.15)] transition-all duration-500" style={{ '--theme-color': feature.theme_color }}>
+    
     {isAdmin && (
-      <EditButton onClick={() => onEdit(feature, 'feature')} className="top-4 right-4 opacity-0 group-hover:opacity-100" />
+      <EditButton onClick={() => onEdit(feature, 'feature')} className="top-4 right-4" />
     )}
+    
     <img src={feature.image_url || 'https://via.placeholder.com/800x600'} alt={feature.title} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
     <div className="absolute inset-0 transition-opacity duration-500" style={{ background: `linear-gradient(to top, hsl(var(--theme-color) / 0.9) 0%, hsl(var(--theme-color) / 0.4) 50%, transparent 100%)` }} />
     <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500" style={{ background: `linear-gradient(to top, hsl(var(--theme-color) / 0.95) 0%, hsl(var(--theme-color) / 0.8) 100%)` }} />
+    
     <div className="absolute inset-0 p-8 flex flex-col justify-end">
       <div className="transform transition-transform duration-500 group-hover:-translate-y-4">
         <h3 className="text-3xl md:text-4xl font-black text-white mb-1 tracking-tighter drop-shadow-md">{feature.title}</h3>
@@ -191,7 +196,7 @@ const MainContent = () => {
 
   // 📌 Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [modalType, setModalType] = useState('content'); // 'content' หรือ 'feature'
+  const [modalType, setModalType] = useState('content'); 
   const [formData, setFormData] = useState({});
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -199,8 +204,6 @@ const MainContent = () => {
   useEffect(() => {
     const checkAdmin = async () => {
       const { data: { session } } = await supabase.auth.getSession();
-      // เช็คเพิ่มเติมด้วยว่า role เป็น admin หรือไม่ (ถ้ามีเก็บใน profiles)
-      // สมมติว่าล็อกอินได้คือ Admin ชั่วคราว (ควรปรับใช้การเช็ค Role จริง)
       if (session) setIsAdmin(true); 
     };
 
@@ -211,7 +214,7 @@ const MainContent = () => {
       const { data: featureData } = await supabase.from('home_features').select('*').order('sort_order', { ascending: true });
       if (featureData) setFeatures(featureData);
 
-      const { data: eventData } = await supabase.from('events').select('*').order('event_date', { ascending: false }).limit(4);
+      const { data: eventData } = await supabase.from('events').select('*').order('created_at', { ascending: false }).limit(4);
       if (eventData) setEvents(eventData);
 
       const { data: alumniData } = await supabase.from('alumni').select('work_province');
@@ -228,7 +231,6 @@ const MainContent = () => {
     fetchData();
   }, []);
 
-  // 📌 เปิด Modal
   const handleOpenModal = (data, type) => {
     setModalType(type);
     setFormData(data || {});
@@ -259,7 +261,6 @@ const MainContent = () => {
     }
   };
 
-  // 📌 บันทึกข้อมูล
   const handleSave = async () => {
     setIsSaving(true);
     try {
@@ -284,8 +285,8 @@ const MainContent = () => {
   const sectionWrapperGlass = "rounded-[2.5rem] md:rounded-[3rem] bg-white/55 backdrop-blur-2xl border border-white/70 shadow-[0_8px_30px_rgba(0,0,0,0.04)] p-6 sm:p-8 md:p-12 relative overflow-hidden";
 
   return (
-    <div className="relative z-10 w-full pb-32 px-4 md:px-6"> 
-      <div className="max-w-[1250px] mx-auto flex flex-col gap-16 md:gap-20 pt-4"> 
+    <div className="relative z-10 w-full pb-16 px-4 md:px-6"> 
+  <div className="max-w-7xl mx-auto flex flex-col gap-16 md:gap-20 pt-4">
         
         {/* ================= HERO & STATS ================= */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 md:gap-8">
@@ -293,7 +294,7 @@ const MainContent = () => {
           <FadeInSection delay="0.1s" className="lg:col-span-2">
             <div className="relative h-full w-full">
               <div className={`p-10 md:p-16 flex flex-col justify-center text-center items-center h-full ${bentoGlass}`}>
-                {isAdmin && <EditButton onClick={() => handleOpenModal(content, 'content')} className="top-4 right-4 opacity-0 group-hover/bento:opacity-100" />}
+                {isAdmin && <EditButton onClick={() => handleOpenModal(content, 'content')} className="top-4 right-4" />}
                 <LightHolographicBeams />
                 <img src={bmeLogo} alt="BME Logo" className="h-20 md:h-28 lg:h-32 w-auto mb-6 md:mb-8 z-10 drop-shadow-[0_10px_20px_rgba(0,0,0,0.1)]" />
                 <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.2] text-slate-900 mb-4 z-10">
@@ -314,7 +315,7 @@ const MainContent = () => {
 
           <FadeInSection delay="0.2s" className="h-full">
             <div className={`p-10 md:p-14 flex flex-col justify-center items-center text-center h-full ${bentoGlass}`}>
-              {isAdmin && <EditButton onClick={() => handleOpenModal(content, 'content')} className="top-4 right-4 opacity-0 group-hover/bento:opacity-100" />}
+              {isAdmin && <EditButton onClick={() => handleOpenModal(content, 'content')} className="top-4 right-4" />}
               <LightHolographicBeams />
               <div className="w-14 h-14 bg-purple-100/80 backdrop-blur-sm rounded-2xl flex items-center justify-center mb-6 shadow-inner z-10 border border-purple-200/50">
                 <svg className="w-7 h-7 text-purple-600" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456zM16.894 20.567L16.5 21.75l-.394-1.183a2.25 2.25 0 00-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 001.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 001.423 1.423l1.183.394-1.183.394a2.25 2.25 0 00-1.423 1.423z" /></svg>
@@ -326,7 +327,7 @@ const MainContent = () => {
 
           <FadeInSection delay="0.3s" className="h-full">
             <div className={`p-10 md:p-14 flex flex-col justify-center items-center text-center h-full ${bentoGlass}`}>
-              {isAdmin && <EditButton onClick={() => handleOpenModal(content, 'content')} className="top-4 right-4 opacity-0 group-hover/bento:opacity-100" />}
+              {isAdmin && <EditButton onClick={() => handleOpenModal(content, 'content')} className="top-4 right-4" />}
               <LightHolographicBeams />
               <div className="w-14 h-14 bg-indigo-100/80 backdrop-blur-sm rounded-2xl flex items-center justify-center mb-6 shadow-inner z-10 border border-indigo-200/50">
                 <svg className="w-7 h-7 text-indigo-500" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" /></svg>
@@ -337,11 +338,52 @@ const MainContent = () => {
           </FadeInSection>
         </div>
 
+        {/* ================= ทางลัดบริการด่วน (Quick Links) ================= */}
+        <section className="py-2 z-20 relative -mt-8 md:-mt-12">
+          <FadeInSection delay="0.15s">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 px-2 lg:px-0">
+              
+              <Link to="/admission" className="bg-white/90 backdrop-blur-xl border border-slate-100 p-5 md:p-6 rounded-[1.5rem] shadow-[0_8px_30px_rgba(0,0,0,0.04)] hover:shadow-[0_15px_35px_rgba(244,63,94,0.15)] hover:-translate-y-1 hover:border-rose-100 transition-all duration-300 group flex flex-col items-center text-center">
+                <div className="w-12 h-12 bg-rose-50 text-rose-500 rounded-full flex items-center justify-center mb-4 group-hover:bg-rose-500 group-hover:text-white transition-colors">
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                </div>
+                <h3 className="font-extrabold text-slate-900 mb-1 text-sm md:text-base">สมัครเรียน</h3>
+                <p className="text-[11px] md:text-xs text-slate-500 font-medium">TCAS / รับตรง</p>
+              </Link>
+
+              <Link to="/curriculum" className="bg-white/90 backdrop-blur-xl border border-slate-100 p-5 md:p-6 rounded-[1.5rem] shadow-[0_8px_30px_rgba(0,0,0,0.04)] hover:shadow-[0_15px_35px_rgba(168,85,247,0.15)] hover:-translate-y-1 hover:border-purple-100 transition-all duration-300 group flex flex-col items-center text-center">
+                <div className="w-12 h-12 bg-purple-50 text-purple-600 rounded-full flex items-center justify-center mb-4 group-hover:bg-purple-600 group-hover:text-white transition-colors">
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                </div>
+                <h3 className="font-extrabold text-slate-900 mb-1 text-sm md:text-base">แผนการเรียน</h3>
+                <p className="text-[11px] md:text-xs text-slate-500 font-medium">หลักสูตรวิศวกรรม</p>
+              </Link>
+
+              <Link to="/student-services/calendar" className="bg-white/90 backdrop-blur-xl border border-slate-100 p-5 md:p-6 rounded-[1.5rem] shadow-[0_8px_30px_rgba(0,0,0,0.04)] hover:shadow-[0_15px_35px_rgba(59,130,246,0.15)] hover:-translate-y-1 hover:border-blue-100 transition-all duration-300 group flex flex-col items-center text-center">
+                <div className="w-12 h-12 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mb-4 group-hover:bg-blue-500 group-hover:text-white transition-colors">
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                </div>
+                <h3 className="font-extrabold text-slate-900 mb-1 text-sm md:text-base">ปฏิทินวิชาการ</h3>
+                <p className="text-[11px] md:text-xs text-slate-500 font-medium">กำหนดการสำคัญ</p>
+              </Link>
+
+              <Link to="/shop" className="bg-white/90 backdrop-blur-xl border border-slate-100 p-5 md:p-6 rounded-[1.5rem] shadow-[0_8px_30px_rgba(0,0,0,0.04)] hover:shadow-[0_15px_35px_rgba(245,158,11,0.15)] hover:-translate-y-1 hover:border-amber-100 transition-all duration-300 group flex flex-col items-center text-center">
+                <div className="w-12 h-12 bg-amber-50 text-amber-500 rounded-full flex items-center justify-center mb-4 group-hover:bg-amber-500 group-hover:text-white transition-colors">
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+                </div>
+                <h3 className="font-extrabold text-slate-900 mb-1 text-sm md:text-base">ร้านค้า BME</h3>
+                <p className="text-[11px] md:text-xs text-slate-500 font-medium">ของที่ระลึกสาขา</p>
+              </Link>
+
+            </div>
+          </FadeInSection>
+        </section>
+
         {/* ================= MOTTO ================= */}
         <section className="py-2">
           <FadeInSection delay="0.2s">
             <div className="w-full rounded-[2.5rem] bg-gradient-to-br from-slate-50 to-[#f3f4f6] p-8 sm:p-12 flex flex-col items-center justify-center text-center relative overflow-hidden shadow-[0_10px_40px_rgba(0,0,0,0.05)] border border-white group/motto">
-              {isAdmin && <EditButton onClick={() => handleOpenModal(content, 'content')} className="top-4 right-4 opacity-0 group-hover/motto:opacity-100" />}
+              {isAdmin && <EditButton onClick={() => handleOpenModal(content, 'content')} className="top-4 right-4" />}
               <LightHolographicBeams />
               <div className="relative z-30 flex flex-col items-center gap-2">
                 <h2 className="text-lg sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-extrabold tracking-tight text-slate-800 drop-shadow-sm sm:whitespace-nowrap">{content.motto_th}</h2>
@@ -367,7 +409,96 @@ const MainContent = () => {
                   </FadeInSection>
                 ))}
               </div>
-              {/* ... (ส่วนแผนที่ คงเดิม) ... */}
+            </div>
+          </FadeInSection>
+        </section>
+
+        {/* ================= อัปเดตข้อมูลล่าสุด (News & Events) ================= */}
+        <section>
+          <FadeInSection>
+            <div className={sectionWrapperGlass}>
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-10 gap-4">
+                <div>
+                  <h2 className="text-3xl md:text-4xl font-black text-slate-900 tracking-tight">อัปเดตข้อมูลล่าสุด</h2>
+                  <p className="text-slate-500 font-medium mt-2">ติดตามความเคลื่อนไหวจากเครือข่าย BME</p>
+                </div>
+                <Link to="/events" className="px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-50 hover:text-purple-600 transition-colors flex items-center gap-2 shadow-sm shrink-0">
+                  ดูทั้งหมด
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {events.length > 0 ? (
+                  events.map((event) => (
+                    <Link 
+                      to="/events" 
+                      key={event.id} 
+                      className="bg-white/80 backdrop-blur-sm rounded-[2rem] p-4 md:p-5 border border-slate-100 shadow-[0_4px_20px_rgba(0,0,0,0.03)] hover:shadow-[0_10px_30px_rgba(147,51,234,0.08)] hover:-translate-y-1 transition-all duration-300 group flex flex-col h-full"
+                    >
+                      <div className="h-48 md:h-56 bg-slate-100 rounded-[1.5rem] overflow-hidden mb-5 relative shrink-0">
+                        <img 
+                          src={event.image || 'https://via.placeholder.com/800x600?text=No+Image'} 
+                          alt={event.title} 
+                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          onError={(e)=>{e.target.src="https://via.placeholder.com/800x600?text=No+Image"}} 
+                        />
+                        <span className="absolute top-4 left-4 bg-white/90 backdrop-blur-md px-3 py-1 rounded-lg text-[10px] font-bold uppercase tracking-widest text-slate-800 shadow-sm">
+                          {event.category || 'ข่าวสาร'}
+                        </span>
+                      </div>
+                      
+                      <div className="flex flex-col flex-1 px-2">
+                        <p className="text-[12px] font-bold text-purple-600 mb-2">
+                          {formatDate(event.date || event.created_at)}
+                        </p>
+                        <h3 className="text-[17px] font-extrabold text-slate-900 leading-snug mb-3 group-hover:text-purple-700 transition-colors line-clamp-2">
+                          {event.title}
+                        </h3>
+                        <p className="text-[13.5px] text-slate-500 leading-relaxed line-clamp-2 mt-auto">
+                          {event.description}
+                        </p>
+                      </div>
+                    </Link>
+                  ))
+                ) : (
+                  <div className="col-span-1 md:col-span-2 text-center py-16 bg-white/50 rounded-3xl border border-slate-100">
+                    <p className="text-slate-500 font-medium">ยังไม่มีข่าวสารหรือกิจกรรมในขณะนี้</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </FadeInSection>
+        </section>
+
+        {/* ================= แผนที่เครือข่ายศิษย์เก่า (Alumni Map) ================= */}
+        <section>
+          <FadeInSection>
+            <div className={sectionWrapperGlass}>
+              <div className="flex flex-col lg:flex-row gap-10 lg:gap-16 items-center">
+                <div className="w-full lg:w-5/12 flex flex-col items-center lg:items-start text-center lg:text-left">
+                  <SectionBanner text="เครือข่ายศิษย์เก่าทั่วประเทศ" variant="website" />
+                  <h2 className="text-3xl md:text-4xl font-black text-slate-900 mt-6 mb-4 leading-[1.2] tracking-tight">
+                    BME KMUTNB<br />ครอบคลุมทุกภูมิภาค
+                  </h2>
+                  <p className="text-slate-600 text-base md:text-lg font-medium mb-8 leading-relaxed">
+                    ศิษย์เก่าของเรากระจายตัวทำงานเป็นกำลังสำคัญในโรงพยาบาลและบริษัทเครื่องมือแพทย์ชั้นนำทั่วประเทศไทย มาร่วมเป็นส่วนหนึ่งของเครือข่ายที่แข็งแกร่งกับเรา
+                  </p>
+                  <Link 
+                    to="/alumni/database" 
+                    className="inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-[#0f172a] text-white rounded-2xl font-bold hover:bg-purple-700 transition-all duration-300 shadow-[0_8px_20px_rgba(15,23,42,0.2)] hover:shadow-[0_10px_25px_rgba(147,51,234,0.3)] hover:-translate-y-1"
+                  >
+                    ดูทำเนียบศิษย์เก่า
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
+                  </Link>
+                </div>
+
+                <div className="w-full lg:w-7/12 flex justify-center bg-white/60 rounded-[2rem] p-4 sm:p-8 border border-slate-100 shadow-[0_8px_30px_rgba(0,0,0,0.03)]">
+                  <div className="w-full max-w-md relative">
+                    <ThailandAlumniMap provinceData={alumniStats} onSelectProvince={() => {}} />
+                  </div>
+                </div>
+              </div>
             </div>
           </FadeInSection>
         </section>
@@ -376,7 +507,7 @@ const MainContent = () => {
         <section>
           <FadeInSection>
             <div className="relative overflow-hidden rounded-[2.5rem] bg-slate-800 shadow-[0_15px_50px_rgba(0,0,0,0.3)] w-full p-[2px] group/cta">
-              {isAdmin && <EditButton onClick={() => handleOpenModal(content, 'content')} className="top-4 right-4 opacity-0 group-hover/cta:opacity-100" />}
+              {isAdmin && <EditButton onClick={() => handleOpenModal(content, 'content')} className="top-4 right-4" />}
               <div className="relative w-full h-full rounded-[calc(2.5rem-2px)] overflow-hidden bg-[#0a0a0a] z-10 flex flex-col">
                 <CTA_AuroraBackground>
                   <h2 className="text-4xl md:text-5xl lg:text-6xl font-extrabold bg-clip-text text-transparent bg-gradient-to-br from-gray-50 to-gray-400 tracking-tight leading-tight mb-6">
@@ -433,7 +564,6 @@ const MainContent = () => {
                   </>
                 ) : (
                   <>
-                    {/* ฟอร์มสำหรับการ์ด Feature */}
                     <div><label className="block text-sm font-bold mb-1">พาดหัวใหญ่ (Title)</label><input type="text" name="title" value={formData.title || ''} onChange={handleChange} className="w-full p-3 border rounded-xl" /></div>
                     <div><label className="block text-sm font-bold mb-1">พาดหัวย่อย (Subtitle)</label><input type="text" name="subtitle" value={formData.subtitle || ''} onChange={handleChange} className="w-full p-3 border rounded-xl" /></div>
                     <div><label className="block text-sm font-bold mb-1">รายละเอียด (Description)</label><textarea name="description" value={formData.description || ''} onChange={handleChange} rows="4" className="w-full p-3 border rounded-xl resize-none"></textarea></div>
@@ -448,9 +578,9 @@ const MainContent = () => {
                 )}
               </div>
 
-              <div className="flex justify-end gap-3 mt-8 pt-6 border-t">
-                <button onClick={() => setIsModalOpen(false)} className="px-6 py-2.5 rounded-xl text-slate-600 font-bold hover:bg-slate-100">ยกเลิก</button>
-                <button onClick={handleSave} disabled={isSaving || isUploading} className="px-6 py-2.5 rounded-xl bg-purple-600 text-white font-bold hover:bg-purple-700 shadow-md">
+              <div className="flex justify-end gap-3 mt-8 pt-6 border-t border-slate-100">
+                <button type="button" onClick={() => setIsModalOpen(false)} className="px-6 py-2.5 rounded-full text-slate-600 font-bold bg-slate-100 hover:bg-slate-200 transition-colors">ยกเลิก</button>
+                <button type="button" onClick={handleSave} disabled={isSaving || isUploading} className="px-8 py-2.5 rounded-full bg-blue-600 text-white font-bold hover:bg-blue-700 shadow-md transition-colors flex items-center gap-2">
                   {isSaving ? 'กำลังบันทึก...' : 'บันทึกข้อมูล'}
                 </button>
               </div>
@@ -463,7 +593,7 @@ const MainContent = () => {
 };
 
 // ==========================================
-// 📌 5. Component ตัวแม่ (Home)
+// 📌 Component ตัวแม่ (Home)
 // ==========================================
 export default function Home() {
   const [isFirstVisit, setIsFirstVisit] = useState(true);
@@ -486,9 +616,9 @@ export default function Home() {
   const overlayOpacity = useTransform(smoothY, [200, 500], [1, 0]);
   const overlayPointer = useTransform(scrollY, y => y > 300 ? "none" : "auto");
 
- if (!isFirstVisit) {
+  if (!isFirstVisit) {
     return (
-      <div className="relative font-sans text-slate-900 bg-[#fdfcff] min-h-screen pt-24">
+      <div className="relative font-sans text-slate-900 w-full">
         <AuroraBackground />
         <MainContent />
       </div>
@@ -496,7 +626,7 @@ export default function Home() {
   }
 
   return (
-    <div className="relative font-sans text-slate-900 bg-[#fdfcff] min-h-screen">
+    <div className="relative font-sans text-slate-900 w-full">
       <AuroraBackground />
       <div className="h-[90vh] w-full" />
       <MainContent />

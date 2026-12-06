@@ -1,9 +1,17 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { AuroraBackground, SectionBanner, CloudLoader } from '../../components/ThemeElements';
+
+// 📌 นำเข้า Theme, Icon, และ UI Components (แก้ไข path ให้ตรงกับโปรเจกต์ของคุณ)
+import { 
+  AuroraBackground, SectionBanner, CloudLoader, 
+  ThemeSelector, IconSelector, getIconSvg, ALL_THEMES 
+} from '../../components/ThemeElements';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../supabaseClient';
+
+// 📌 นำเข้าไฟล์โลโก้ BME_Alumni2 (อ้างอิงจากโฟลเดอร์ assets)
+import bmeAlumniLogo from '../../assets/BME_Alumni2.png'; 
 
 // ==========================================
 // 📌 1. UI Micro-Components
@@ -28,23 +36,23 @@ const FadeInSection = ({ children, delay = "0s", className = "" }) => {
 };
 
 const EditButton = ({ onClick, className = "" }) => (
-  <button type="button" onClick={onClick} className={`absolute z-30 p-2 bg-[#3b82f6] text-white rounded-lg shadow-sm hover:bg-blue-600 transition-all active:scale-95 ${className}`} title="แก้ไขข้อมูล">
+  <button type="button" onClick={onClick} className={`absolute z-30 p-2 bg-slate-400 text-white rounded-[10px] shadow-sm hover:bg-slate-500 transition-all active:scale-95 ${className}`} title="แก้ไขข้อมูล">
     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
   </button>
 );
 
 const BannerEditButton = ({ onClick, className = "" }) => (
-  <button type="button" onClick={onClick} className={`flex-shrink-0 z-30 p-2.5 bg-white border border-slate-200 text-slate-500 rounded-xl shadow-sm hover:bg-purple-50 hover:text-purple-600 transition-all active:scale-95 ${className}`} title="แก้ไขข้อความป้ายแบนเนอร์">
+  <button type="button" onClick={onClick} className={`flex-shrink-0 z-30 p-2.5 bg-white border border-slate-200 text-slate-400 rounded-[10px] shadow-sm hover:bg-slate-50 hover:text-slate-600 transition-all active:scale-95 ${className}`} title="แก้ไขข้อความป้ายแบนเนอร์">
     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
   </button>
 );
 
 const ActionButtons = ({ onEdit, onDelete, className = "" }) => (
-  <div className={`absolute flex gap-1.5 z-20 ${className}`}>
-    <button type="button" onClick={onEdit} className="p-1.5 bg-[#3b82f6] text-white rounded-lg shadow-sm hover:bg-blue-600 active:scale-95 transition-all" title="แก้ไข">
+  <div className={`absolute flex gap-2 z-20 ${className}`}>
+    <button type="button" onClick={onEdit} className="p-1.5 bg-slate-400 text-white rounded-[10px] shadow-sm hover:bg-slate-500 active:scale-95 transition-all" title="แก้ไข">
       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
     </button>
-    <button type="button" onClick={onDelete} className="p-1.5 bg-[#ff4757] text-white rounded-lg shadow-sm hover:bg-rose-600 active:scale-95 transition-all" title="ลบ">
+    <button type="button" onClick={onDelete} className="p-1.5 bg-rose-500 text-white rounded-[10px] shadow-sm hover:bg-rose-600 active:scale-95 transition-all" title="ลบ">
       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
     </button>
   </div>
@@ -59,7 +67,10 @@ const formatImageUrl = (url) => {
   return trimmed;
 };
 
+// 📌 Initial Forms
 const EMPTY_MESSAGE_FORM = { id: '', name: '', role: '', message: '', image_url: '', is_visible: true };
+const EMPTY_EVENT_FORM = { title: '', highlight_text: '', badge: '', description: '', date: '', location: '', image_url: '', register_url: '', gallery_url: '' };
+const EMPTY_SERVICE_FORM = { title: '', desc: '', theme: 'purple-solid', icon: 'users', action_text: '', url: '' };
 
 // ==========================================
 // 📌 2. Main Component
@@ -165,28 +176,23 @@ export default function AlumniRelations() {
     
     if (type === 'header') {
       setFormData({ page_title: settings.page_title, page_subtitle: settings.page_subtitle });
-    } else if (type === 'event') {
-      setFormData({
-        event_title: settings.event_title,
-        event_highlight_text: settings.event_highlight_text,
-        event_badge: settings.event_badge,
-        event_description: settings.event_description,
-        event_date: settings.event_date,
-        event_location: settings.event_location,
-        event_image_url: settings.event_image_url,
-        event_register_url: settings.event_register_url,
-        event_gallery_url: settings.event_gallery_url,
-      });
     } else if (type === 'message') {
       setFormData(item || EMPTY_MESSAGE_FORM);
     }
     setShowModal(true);
   };
 
+  const openEventModal = (evt = null, index = -1) => {
+    setModalType('event');
+    setEditingIndex(index);
+    setFormData(evt || EMPTY_EVENT_FORM);
+    setShowModal(true);
+  };
+
   const openServiceModal = (srv = null, index = -1) => {
     setModalType('service');
     setEditingIndex(index);
-    setFormData(srv || { title: '', desc: '', icon_type: 'purple', action_text: '', url: '' });
+    setFormData(srv || EMPTY_SERVICE_FORM);
     setShowModal(true);
   };
 
@@ -202,9 +208,15 @@ export default function AlumniRelations() {
           [`${editBannerField}_subtitle`]: formData[`${editBannerField}_subtitle`]
         }).eq('id', 1);
       } 
-      else if (['header', 'event'].includes(modalType)) {
+      else if (modalType === 'header') {
         await supabase.from('alumni_relations_settings').update(formData).eq('id', 1);
       } 
+      else if (modalType === 'event') {
+        const newEvents = [...(settings.events || [])];
+        if (editingIndex >= 0) newEvents[editingIndex] = formData;
+        else newEvents.push(formData);
+        await supabase.from('alumni_relations_settings').update({ events: newEvents }).eq('id', 1);
+      }
       else if (modalType === 'service') {
         const newServices = [...(settings.services || [])];
         if (editingIndex >= 0) newServices[editingIndex] = formData;
@@ -226,6 +238,14 @@ export default function AlumniRelations() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const deleteEvent = async (index) => {
+    if (!window.confirm('ยืนยันการลบกิจกรรมนี้?')) return;
+    const newEvents = [...(settings.events || [])];
+    newEvents.splice(index, 1);
+    await supabase.from('alumni_relations_settings').update({ events: newEvents }).eq('id', 1);
+    fetchData();
   };
 
   const deleteService = async (index) => {
@@ -273,7 +293,7 @@ export default function AlumniRelations() {
 
         {/* ---------------- 📌 1. Header Section ---------------- */}
         <FadeInSection delay="0.1s">
-          <div className="text-center max-w-4xl mx-auto pt-2 pb-10 relative">
+          <div className="text-center max-w-4xl mx-auto pt-2 pb-6 relative">
             {canManage && <EditButton onClick={() => openModal('header')} className="top-2 right-2 md:-right-8" />}
             <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold mb-6 tracking-tight leading-[1.2] text-transparent bg-clip-text bg-gradient-to-r from-slate-900 via-purple-800 to-rose-600 drop-shadow-sm pr-10">
               {settings.page_title}
@@ -282,77 +302,102 @@ export default function AlumniRelations() {
               {settings.page_subtitle}
             </p>
           </div>
+          
+          {/* 📌 โลโก้ BME_Alumni2 แทรกไว้ใต้ข้อความส่วนหัว */}
+          <div className="flex justify-center mb-12">
+             <img src={bmeAlumniLogo} alt="BME Alumni" className="h-28 md:h-32 object-contain drop-shadow-sm pointer-events-none select-none" />
+          </div>
         </FadeInSection>
 
-        {/* ---------------- 📌 2. ไฮไลท์กิจกรรม (Highlight Event) ---------------- */}
-        {settings.event_title && settings.event_title.trim() !== '' && (
-          <FadeInSection delay="0.2s">
-            <div className={`p-6 md:p-10 mb-12 relative ${bentoGlass}`}>
-              
-              {/* แบนเนอร์กิจกรรม (แยกปุ่มแก้ไขแบนเนอร์) */}
-              <div className="relative w-full mb-8 flex justify-center items-center">
-                <div>
+        {/* ---------------- 📌 2. ไฮไลท์กิจกรรม (Events Feed) ---------------- */}
+        <FadeInSection delay="0.2s">
+          <div className={`p-6 md:p-10 mb-12 relative ${bentoGlass}`}>
+            
+            {/* แบนเนอร์ส่วนกิจกรรม */}
+            <div className="relative w-full mb-8 flex flex-col justify-center items-center">
+              <div className="relative flex justify-center items-center w-full">
+                <div className="text-center">
                   <SectionBanner text={settings.banner_event_title || "กิจกรรมสานสัมพันธ์"} variant="social" />
                   {settings.banner_event_subtitle && <p className="text-slate-500 font-medium text-sm text-center -mt-4 mb-4">{settings.banner_event_subtitle}</p>}
                 </div>
                 {canManage && <BannerEditButton onClick={() => openBannerModal('banner_event')} className="absolute right-0" />}
               </div>
-
-              {/* การ์ดรายละเอียดกิจกรรมไฮไลท์ */}
-              <div className="flex flex-col lg:flex-row bg-slate-900 rounded-[2rem] overflow-hidden shadow-xl border border-slate-800 relative group">
-                {canManage && <EditButton onClick={() => openModal('event')} className="top-4 right-4 z-40" />}
-                
-                <div className="w-full lg:w-1/2 h-64 lg:h-auto relative overflow-hidden bg-slate-800">
-                  <img src={formatImageUrl(settings.event_image_url)} alt="Event" className="w-full h-full object-cover transition-transform duration-700 hover:scale-105 opacity-80" />
-                  <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-slate-900 via-slate-900/60 to-transparent"></div>
-                  {settings.event_badge && (
-                    <div className="absolute top-6 left-6 bg-rose-500 text-white px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase shadow-md">
-                      {settings.event_badge}
-                    </div>
-                  )}
-                </div>
-
-                <div className="w-full lg:w-1/2 p-8 md:p-12 flex flex-col justify-center relative z-10">
-                  <h3 className="text-3xl md:text-4xl font-black text-white mb-2 leading-tight pr-10">
-                    {settings.event_title}<br/>
-                    <span className="text-transparent bg-clip-text bg-gradient-to-r from-rose-400 to-purple-400">{settings.event_highlight_text}</span>
-                  </h3>
-                  <p className="text-slate-300 font-medium mb-6 mt-4 leading-relaxed text-sm md:text-base whitespace-pre-line">
-                    {settings.event_description}
-                  </p>
-
-                  <div className="space-y-3 mb-8">
-                    {settings.event_date && (
-                      <div className="flex items-center text-slate-200 text-sm font-medium">
-                        <svg className="w-5 h-5 mr-3 text-rose-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                        {settings.event_date}
-                      </div>
-                    )}
-                    {settings.event_location && (
-                      <div className="flex items-center text-slate-200 text-sm font-medium">
-                        <svg className="w-5 h-5 mr-3 text-purple-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                        {settings.event_location}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row gap-4 mt-auto">
-                    {settings.event_register_url && (
-                      settings.event_register_url.startsWith('/') ? (
-                        <Link to={settings.event_register_url} className="bg-gradient-to-r from-rose-500 to-purple-600 hover:from-rose-600 hover:to-purple-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition-all text-center text-sm flex-1 hover:-translate-y-0.5">ลงทะเบียน</Link>
-                      ) : (
-                        <a href={settings.event_register_url} target="_blank" rel="noreferrer" className="bg-gradient-to-r from-rose-500 to-purple-600 hover:from-rose-600 hover:to-purple-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition-all text-center text-sm flex-1 hover:-translate-y-0.5">ลงทะเบียน</a>
-                      )
-                    )}
-                    {settings.event_gallery_url && (
-                      <a href={settings.event_gallery_url} target="_blank" rel="noreferrer" className="bg-white/10 hover:bg-white/20 text-white font-bold py-3 px-6 rounded-xl transition-all text-center text-sm backdrop-blur-md flex-1">ดูภาพบรรยากาศ</a>
-                    )}
-                  </div>
-                </div>
-              </div>
+              
+              {canManage && (
+                <button onClick={() => openEventModal()} className="mt-4 px-6 py-3 bg-[#0f172a] text-white rounded-full text-sm font-bold shadow-md hover:bg-slate-800 flex items-center gap-2 transition-all">
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"></path></svg>
+                  เพิ่มกิจกรรมใหม่
+                </button>
+              )}
             </div>
-          </FadeInSection>
-        )}
+
+            {/* รายการกิจกรรม (Feed) */}
+            <div className="flex flex-col gap-10">
+              {(settings.events || []).map((evt, idx) => (
+                <div key={idx} className="flex flex-col lg:flex-row bg-slate-900 rounded-[2rem] overflow-hidden shadow-xl border border-slate-800 relative group">
+                  {canManage && <ActionButtons onEdit={() => openEventModal(evt, idx)} onDelete={() => deleteEvent(idx)} className="top-4 right-4 z-40" />}
+                  
+                  {/* รูปภาพกิจกรรม */}
+                  <div className="w-full lg:w-1/2 h-64 lg:h-auto relative overflow-hidden bg-slate-800">
+                    <img src={formatImageUrl(evt.image_url)} alt="Event" className="w-full h-full object-cover transition-transform duration-700 hover:scale-105 opacity-80" />
+                    <div className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-slate-900 via-slate-900/60 to-transparent"></div>
+                    {evt.badge && (
+                      <div className="absolute top-6 left-6 bg-rose-500 text-white px-4 py-1.5 rounded-full text-xs font-bold tracking-widest uppercase shadow-md">
+                        {evt.badge}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* เนื้อหากิจกรรม */}
+                  <div className="w-full lg:w-1/2 p-8 md:p-12 flex flex-col justify-center relative z-10">
+                    <h3 className="text-3xl md:text-4xl font-black text-white mb-2 leading-tight pr-10">
+                      {evt.title}<br/>
+                      <span className="text-transparent bg-clip-text bg-gradient-to-r from-rose-400 to-purple-400">{evt.highlight_text}</span>
+                    </h3>
+                    <p className="text-slate-300 font-medium mb-6 mt-4 leading-relaxed text-sm md:text-base whitespace-pre-line">
+                      {evt.description}
+                    </p>
+
+                    <div className="space-y-3 mb-8">
+                      {evt.date && (
+                        <div className="flex items-center text-slate-200 text-sm font-medium">
+                          <svg className="w-5 h-5 mr-3 text-rose-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                          {/* แปลงรูปแบบวันที่ให้อ่านง่าย (ถ้ามีการกรอกมาเป็น format YYYY-MM-DD) */}
+                          {new Date(evt.date).toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' }) !== 'Invalid Date' 
+                            ? new Date(evt.date).toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' }) 
+                            : evt.date}
+                        </div>
+                      )}
+                      {evt.location && (
+                        <div className="flex items-center text-slate-200 text-sm font-medium">
+                          <svg className="w-5 h-5 mr-3 text-purple-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                          {evt.location}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col sm:flex-row gap-4 mt-auto">
+                      {evt.register_url && (
+                        evt.register_url.startsWith('/') ? (
+                          <Link to={evt.register_url} className="bg-gradient-to-r from-rose-500 to-purple-600 hover:from-rose-600 hover:to-purple-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition-all text-center text-sm flex-1 hover:-translate-y-0.5">ลงทะเบียน</Link>
+                        ) : (
+                          <a href={evt.register_url} target="_blank" rel="noreferrer" className="bg-gradient-to-r from-rose-500 to-purple-600 hover:from-rose-600 hover:to-purple-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition-all text-center text-sm flex-1 hover:-translate-y-0.5">ลงทะเบียน</a>
+                        )
+                      )}
+                      {evt.gallery_url && (
+                        <a href={evt.gallery_url} target="_blank" rel="noreferrer" className="bg-white/10 hover:bg-white/20 text-white font-bold py-3 px-6 rounded-xl transition-all text-center text-sm backdrop-blur-md flex-1">ดูภาพบรรยากาศ</a>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+              
+              {(!settings.events || settings.events.length === 0) && (
+                <div className="text-center py-10 text-slate-400 font-medium">ยังไม่มีกิจกรรมไฮไลท์ในขณะนี้</div>
+              )}
+            </div>
+          </div>
+        </FadeInSection>
 
         {/* ---------------- 📌 3. บริการและเครือข่ายศิษย์เก่า (Services) ---------------- */}
         <FadeInSection delay="0.3s">
@@ -370,19 +415,24 @@ export default function AlumniRelations() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {(settings.services || []).map((srv, idx) => {
-                const colors = { purple: 'bg-purple-100 text-purple-600', emerald: 'bg-emerald-100 text-emerald-600', amber: 'bg-amber-100 text-amber-600', sky: 'bg-sky-100 text-sky-600' };
-                const textColors = { purple: 'text-purple-600', emerald: 'text-emerald-600', amber: 'text-amber-600', sky: 'text-sky-600' };
+                // ดึงการตั้งค่าสีจาก ALL_THEMES หรือใช้ค่าเริ่มต้น
+                const themeDef = ALL_THEMES.find(t => t.value === srv.theme) || ALL_THEMES[0];
                 const isInternalLink = srv.url && srv.url.startsWith('/');
+                
                 const CardContent = (
                   <>
                     {canManage && <ActionButtons onEdit={(e) => { e.preventDefault(); openServiceModal(srv, idx); }} onDelete={(e) => { e.preventDefault(); deleteService(idx); }} className="top-4 right-4 z-20" />}
                     
-                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-6 shadow-sm group-hover:scale-110 transition-transform relative z-10 ${colors[srv.icon_type] || colors.purple}`}>
-                      <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fillOpacity="0.3"/><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+                    {/* ไอคอนและพื้นหลังอ่อนตามธีม */}
+                    <div className={`w-12 h-12 rounded-xl flex items-center justify-center mb-6 shadow-sm group-hover:scale-110 transition-transform relative z-10 ${themeDef.lightBg} ${themeDef.text}`}>
+                      {getIconSvg(srv.icon, "w-6 h-6")}
                     </div>
+                    
                     <h3 className="text-xl font-extrabold text-slate-800 mb-2 relative z-10 pr-16">{srv.title}</h3>
                     <p className="text-sm text-slate-500 font-medium mb-6 relative z-10">{srv.desc}</p>
-                    <div className={`${textColors[srv.icon_type] || textColors.purple} font-bold text-sm flex items-center gap-1 group-hover:gap-2 transition-all mt-auto relative z-10`}>
+                    
+                    {/* ปุ่ม Action แบบ Text ตามสีธีม */}
+                    <div className={`${themeDef.text} font-bold text-sm flex items-center gap-1 group-hover:gap-2 transition-all mt-auto relative z-10`}>
                       {srv.action_text} <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
                     </div>
                   </>
@@ -414,7 +464,7 @@ export default function AlumniRelations() {
 
             {canManage && (
               <div className="flex justify-center mb-10">
-                <button onClick={() => { setEditingMsgId(null); setMsgForm(EMPTY_MESSAGE_FORM); openModal('message'); }} className="px-6 py-3 bg-[#0f172a] text-white rounded-full text-sm font-bold shadow-md hover:bg-slate-800 flex items-center gap-2">
+                <button onClick={() => { openModal('message'); }} className="px-6 py-3 bg-[#0f172a] text-white rounded-full text-sm font-bold shadow-md hover:bg-slate-800 flex items-center gap-2 transition-all">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"></path></svg>
                   เพิ่มข้อความใหม่
                 </button>
@@ -474,20 +524,20 @@ export default function AlumniRelations() {
           <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-slate-900/70 backdrop-blur-sm" onClick={() => setShowModal(false)} />
             
-            <motion.form onSubmit={handleSave} initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} className="relative z-10 bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-[2rem] p-6 md:p-8 shadow-2xl border border-slate-100 flex flex-col">
-              <div className="flex justify-between items-center border-b border-slate-100 pb-4 mb-4 shrink-0">
+            <motion.form onSubmit={handleSave} initial={{ opacity: 0, scale: 0.95, y: 10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 10 }} className="relative z-10 bg-white w-full max-w-3xl max-h-[90vh] overflow-hidden rounded-[2rem] shadow-2xl border border-slate-100 flex flex-col">
+              
+              <div className="flex justify-between items-center border-b border-slate-100 p-6 md:p-8 pb-4 shrink-0">
                 <h3 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
-                  <svg className="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg> 
-                  {modalType === 'header' && 'ตั้งค่าข้อความส่วนหัว'}
-                  {modalType === 'banner' && 'แก้ไขข้อความป้ายแบนเนอร์'}
-                  {modalType === 'event' && 'ตั้งค่าแบนเนอร์กิจกรรม'}
-                  {modalType === 'service' && (editingIndex >= 0 ? 'แก้ไขการ์ดข้อมูล' : 'เพิ่มการ์ดข้อมูลใหม่')}
-                  {modalType === 'message' && (editingItem ? 'แก้ไขข้อความรุ่นพี่' : 'เพิ่มข้อความใหม่')}
+                  {modalType === 'header' && '✏️ ตั้งค่าข้อความส่วนหัว'}
+                  {modalType === 'banner' && '✏️ แก้ไขข้อความป้ายแบนเนอร์'}
+                  {modalType === 'event' && (editingIndex >= 0 ? '✏️ แก้ไขกิจกรรม' : '✏️ เพิ่มกิจกรรมใหม่')}
+                  {modalType === 'service' && (editingIndex >= 0 ? '✏️ แก้ไขการ์ดข้อมูล' : '✏️ เพิ่มการ์ดข้อมูลใหม่')}
+                  {modalType === 'message' && (editingItem ? '✏️ แก้ไขข้อความรุ่นพี่' : '✏️ เพิ่มข้อความใหม่')}
                 </h3>
-                <button type="button" onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-700 font-bold text-xl bg-slate-50 hover:bg-slate-100 w-8 h-8 rounded-full flex items-center justify-center transition-colors">✕</button>
+                <button type="button" onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-700 font-bold text-xl bg-slate-50 hover:bg-slate-100 w-8 h-8 rounded-full flex items-center justify-center transition-colors">✕</button>[cite: 4]
               </div>
               
-              <div className="space-y-6 overflow-y-auto p-1 flex-1">
+              <div className="space-y-6 overflow-y-auto p-6 md:p-8 pt-2 flex-1 scrollbar-thin scrollbar-thumb-slate-300">
                 
                 {/* --- Form: Header --- */}
                 {modalType === 'header' && (
@@ -511,41 +561,49 @@ export default function AlumniRelations() {
                   </div>
                 )}
 
-                {/* --- Form: แบนเนอร์กิจกรรม (Event Card) --- */}
+                {/* --- Form: แบนเนอร์กิจกรรม (Event Card - แบบ Feed จัด Layout ตามภาพ) --- */}
                 {modalType === 'event' && (
-                  <div className="space-y-4">
-                    <div><label className={labelClass}>ชื่อกิจกรรม</label><input value={formData.event_title || ''} onChange={e => setFormData({...formData, event_title: e.target.value})} className={inputClass} placeholder="เช่น 12th Anniversary" /></div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div><label className={labelClass}>ข้อความไฮไลท์สี</label><input value={formData.event_highlight_text || ''} onChange={e => setFormData({...formData, event_highlight_text: e.target.value})} className={inputClass} placeholder="เช่น BME Connext" /></div>
-                      <div><label className={labelClass}>ป้ายกำกับมุมซ้ายบน</label><input value={formData.event_badge || ''} onChange={e => setFormData({...formData, event_badge: e.target.value})} className={inputClass} placeholder="เช่น Upcoming Event" /></div>
+                  <div className="space-y-5">
+                    <div><label className={labelClass}>ชื่อกิจกรรม</label><input required value={formData.title || ''} onChange={e => setFormData({...formData, title: e.target.value})} className={inputClass} placeholder="เช่น 12th Anniversary" /></div>[cite: 4]
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                      <div><label className={labelClass}>ข้อความไฮไลท์สี</label><input value={formData.highlight_text || ''} onChange={e => setFormData({...formData, highlight_text: e.target.value})} className={inputClass} placeholder="เช่น BME Connext" /></div>[cite: 4]
+                      <div><label className={labelClass}>ป้ายกำกับมุมซ้ายบน</label><input value={formData.badge || ''} onChange={e => setFormData({...formData, badge: e.target.value})} className={inputClass} placeholder="เช่น Upcoming Event" /></div>[cite: 4]
                     </div>
-                    <div><label className={labelClass}>รายละเอียด</label><textarea rows={3} value={formData.event_description || ''} onChange={e => setFormData({...formData, event_description: e.target.value})} className={inputClass} /></div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div><label className={labelClass}>วัน-เวลา</label><input value={formData.event_date || ''} onChange={e => setFormData({...formData, event_date: e.target.value})} className={inputClass} /></div>
-                      <div><label className={labelClass}>สถานที่</label><input value={formData.event_location || ''} onChange={e => setFormData({...formData, event_location: e.target.value})} className={inputClass} /></div>
+                    <div><label className={labelClass}>รายละเอียด</label><textarea rows={4} value={formData.description || ''} onChange={e => setFormData({...formData, description: e.target.value})} className={inputClass} /></div>[cite: 4]
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                      {/* เปลี่ยนเป็น type="date" เพื่อให้เลือกจากปฏิทินได้ */}
+                      <div><label className={labelClass}>วัน-เวลา</label><input type="date" value={formData.date || ''} onChange={e => setFormData({...formData, date: e.target.value})} className={inputClass} /></div>[cite: 4]
+                      <div><label className={labelClass}>สถานที่</label><input value={formData.location || ''} onChange={e => setFormData({...formData, location: e.target.value})} className={inputClass} placeholder="เช่น ลานอเนกประสงค์..." /></div>[cite: 4]
                     </div>
-                    <div><label className={labelClass}>ลิงก์รููปภาพ (Google Drive หรือ URL)</label><input value={formData.event_image_url || ''} onChange={e => setFormData({...formData, event_image_url: e.target.value})} className={inputClass} /></div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div><label className={labelClass}>ลิงก์ลงทะเบียน</label><input value={formData.event_register_url || ''} onChange={e => setFormData({...formData, event_register_url: e.target.value})} className={inputClass} /></div>
-                      <div><label className={labelClass}>ลิงก์อัลบั้มภาพ</label><input value={formData.event_gallery_url || ''} onChange={e => setFormData({...formData, event_gallery_url: e.target.value})} className={inputClass} /></div>
+                    <div><label className={labelClass}>ลิงก์รูปภาพ (Google Drive หรือ URL)</label><input value={formData.image_url || ''} onChange={e => setFormData({...formData, image_url: e.target.value})} className={inputClass} /></div>[cite: 4]
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                      <div><label className={labelClass}>ลิงก์ลงทะเบียน</label><input value={formData.register_url || ''} onChange={e => setFormData({...formData, register_url: e.target.value})} className={inputClass} /></div>[cite: 4]
+                      <div><label className={labelClass}>ลิงก์อัลบั้มภาพ</label><input value={formData.gallery_url || ''} onChange={e => setFormData({...formData, gallery_url: e.target.value})} className={inputClass} /></div>[cite: 4]
                     </div>
                   </div>
                 )}
 
-                {/* --- Form: เพิ่ม/แก้ไขการ์ดบริการเดี่ยว --- */}
+                {/* --- Form: เพิ่ม/แก้ไขการ์ดบริการ (ใส่ ThemeSelector และ IconSelector) --- */}
                 {modalType === 'service' && (
-                  <div className="space-y-4">
+                  <div className="space-y-6">
                     <div><label className={labelClass}>หัวข้อ</label><input required value={formData.title || ''} onChange={e => setFormData({...formData, title: e.target.value})} className={inputClass} placeholder="เช่น ทำเนียบศิษย์เก่า" /></div>
-                    <div>
-                      <label className={labelClass}>สีไอคอน</label>
-                      <select value={formData.icon_type || 'purple'} onChange={e => setFormData({...formData, icon_type: e.target.value})} className={inputClass}>
-                        <option value="purple">ม่วง (Purple)</option><option value="emerald">เขียว (Emerald)</option>
-                        <option value="amber">ส้ม (Amber)</option><option value="sky">ฟ้า (Sky)</option>
-                      </select>
+                    
+                    {/* เลือกสี */}
+                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                      <ThemeSelector selectedTheme={formData.theme} onSelect={(val) => setFormData({...formData, theme: val})} />
                     </div>
-                    <div><label className={labelClass}>คำอธิบาย</label><input required value={formData.desc || ''} onChange={e => setFormData({...formData, desc: e.target.value})} className={inputClass} /></div>
-                    <div><label className={labelClass}>ข้อความบนปุ่ม</label><input required value={formData.action_text || ''} onChange={e => setFormData({...formData, action_text: e.target.value})} className={inputClass} /></div>
-                    <div><label className={labelClass}>ลิงก์ปลายทาง (URL)</label><input required value={formData.url || ''} onChange={e => setFormData({...formData, url: e.target.value})} className={inputClass} /></div>
+
+                    {/* เลือกไอคอน */}
+                    <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                      <label className="text-xs font-semibold text-slate-500 mb-2 block">เลือกไอคอน (Icon)</label>
+                      <IconSelector selectedIcon={formData.icon} onSelect={(val) => setFormData({...formData, icon: val})} />
+                    </div>
+
+                    <div><label className={labelClass}>คำอธิบาย</label><textarea rows={2} required value={formData.desc || ''} onChange={e => setFormData({...formData, desc: e.target.value})} className={inputClass} /></div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div><label className={labelClass}>ข้อความบนปุ่ม</label><input required value={formData.action_text || ''} onChange={e => setFormData({...formData, action_text: e.target.value})} className={inputClass} placeholder="เช่น เข้าสู่ระบบศิษย์เก่า" /></div>
+                      <div><label className={labelClass}>ลิงก์ปลายทาง (URL)</label><input required value={formData.url || ''} onChange={e => setFormData({...formData, url: e.target.value})} className={inputClass} placeholder="เช่น /alumni-directory" /></div>
+                    </div>
                   </div>
                 )}
 
@@ -561,9 +619,9 @@ export default function AlumniRelations() {
                 )}
               </div>
               
-              <div className="flex justify-end gap-2 pt-6 border-t border-slate-100 mt-6 shrink-0">
-                <button type="button" onClick={() => setShowModal(false)} disabled={submitting} className="px-5 py-2.5 rounded-full text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">ยกเลิก</button>
-                <button type="submit" disabled={submitting} className="px-6 py-2.5 rounded-full text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-lg flex items-center gap-2 transition-colors">
+              <div className="flex justify-end gap-3 p-6 md:p-8 pt-4 border-t border-slate-100 shrink-0 bg-slate-50/50">
+                <button type="button" onClick={() => setShowModal(false)} disabled={submitting} className="px-6 py-2.5 rounded-full text-sm font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">ยกเลิก</button>[cite: 4]
+                <button type="submit" disabled={submitting} className="px-8 py-2.5 rounded-full text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 shadow-md flex items-center gap-2 transition-colors">[cite: 4]
                   {submitting && <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>}
                   บันทึกข้อมูล
                 </button>

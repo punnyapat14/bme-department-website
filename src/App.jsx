@@ -30,7 +30,7 @@ import AlumniDashboard from './pages/Alumni/AlumniDashboard';
 
 // 📌 6. หมวดหมู่อื่นๆ
 import Shop from './pages/Shop';
-import Events from './pages/Events'; // 👈 ใช้ Events สำหรับหน้าข่าวสารประชาสัมพันธ์
+import Events from './pages/Events';
 import Contact from './pages/Contact';
 
 // 📌 7. ระบบสมาชิก (Auth) และหน้า Profile
@@ -44,7 +44,7 @@ import bmeLogoBar from './assets/BME_WebBar.png';
 // คอมโพเนนต์สำหรับป้องกันการเข้าถึงหน้า หากยังไม่ได้ล็อกอิน
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
-  if (loading) return null; // หรือใส่ Loading Spinner
+  if (loading) return null; // หรือสามารถใส่ Loading Spinner ตรงนี้ได้
   if (!user) return <Navigate to="/login" replace />;
   return children;
 };
@@ -54,12 +54,16 @@ export default function App() {
     <AuthProvider>
       <LanguageProvider>
         <Router>
-          <div className="min-h-screen bg-gray-50 text-gray-800 font-sans flex flex-col relative">
-            {/* Navbar เป็น Fixed อยู่แล้ว */}
+          {/* เพิ่ม overflow-x-hidden ป้องกันหน้าเว็บเลื่อนซ้ายขวาในมือถือ */}
+          <div className="min-h-screen bg-[#fdfcff] text-slate-800 font-sans flex flex-col relative overflow-x-hidden">
+            
+            {/* Navbar เป็น Fixed อยู่ด้านบน */}
             <Navbar />
             
-            {/* เพิ่ม pt-28 (112px) หรือ pt-24 (96px) ตรงนี้เพื่อดันเนื้อหาลงมา ไม่ให้ Navbar บังเนื้อหาบนสุด */}
-            <main className="flex-grow pt-24 lg:pt-28">
+            {/* 📌 จุดสำคัญ: ควบคุม Responsive ของทุกหน้าเว็บไว้ที่นี่ที่เดียว */}
+            {/* ดันเนื้อหาลงมาด้วย pt-32 lg:pt-40 เผื่อพื้นที่ให้ Navbar แบบ 2 ชั้น */}
+            <main className="flex-grow w-full pt-32 lg:pt-40 pb-16 overflow-hidden">
+              <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"></div>
               <Routes>
                 <Route path="/" element={<Home />} />
                 
@@ -129,111 +133,99 @@ export default function App() {
             </main>
 
             {/* ---------------- Footer Section ---------------- */}
-            <footer className="bg-white border-t border-gray-200 pt-16 pb-8 relative z-10 overflow-hidden mt-auto">
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-red-600 via-purple-700 to-black"></div>
+            <footer className="bg-white border-t border-slate-200 pt-16 pb-8 relative z-10 mt-auto shadow-[0_-4px_20px_rgba(0,0,0,0.02)]">
+              {/* แถบสีตกแต่งด้านบน Footer */}
+              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-rose-600 via-purple-700 to-slate-900"></div>
 
-              <div className="max-w-7xl mx-auto px-6">
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-16 mb-12">
+              {/* คุมความกว้าง Footer ให้ตรงกับ Main Layout */}
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 mb-12">
 
                   {/* คอลัมน์ 1: โลโก้ และ About */}
-                  <div className="md:col-span-5 lg:col-span-4">
+                  <div className="lg:col-span-4">
                     <img src={bmeLogoBar} alt="BME Alumni Logo" className="h-12 w-auto mb-6" />
-                    <h3 className="text-xl font-bold text-gray-900 mb-3">
-                      BME KMUTNB WEBSITE
+                    <h3 className="text-xl font-extrabold text-slate-900 mb-3">
+                      BME KMUTNB
                     </h3>
-                    <p className="text-sm text-gray-600 leading-relaxed mb-6 font-light">
-                      เว็บไซต์บริการสาขาวิชาวิศวกรรมชีวการแพทย์ มจพ.
+                    <p className="text-sm text-slate-600 leading-relaxed mb-6 font-medium">
+                      เว็บไซต์บริการข้อมูลข่าวสาร สาขาวิชาวิศวกรรมชีวการแพทย์ มหาวิทยาลัยเทคโนโลยีพระจอมเกล้าพระนครเหนือ
                     </p>
 
-                    <div className="flex gap-4">
-                      <a
-                        href="https://www.facebook.com/search/top?q=bme.kmutnb"
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label="Facebook"
-                        className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-[#1877F2] hover:text-white transition-colors"
-                      >
+                    {/* Social Media Icons */}
+                    <div className="flex gap-3">
+                      <a href="https://www.facebook.com/search/top?q=bme.kmutnb" target="_blank" rel="noreferrer" aria-label="Facebook" className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-[#1877F2] hover:text-white transition-all shadow-sm">
                         <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z"></path></svg>
                       </a>
-                      <a
-                        href="https://www.instagram.com/bme.kmutnb/"
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label="Instagram"
-                        className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-[#E4405F] hover:text-white transition-colors"
-                      >
+                      <a href="https://www.instagram.com/bme.kmutnb/" target="_blank" rel="noreferrer" aria-label="Instagram" className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-[#E4405F] hover:text-white transition-all shadow-sm">
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
                       </a>
-                      <a
-                        href="mailto:bme.kmutnb.th@gmail.com"
-                        aria-label="Email"
-                        className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-gray-800 hover:text-white transition-colors"
-                      >
+                      <a href="mailto:bme.kmutnb.th@gmail.com" aria-label="Email" className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-slate-800 hover:text-white transition-all shadow-sm">
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
                       </a>
                     </div>
                   </div>
 
                   {/* คอลัมน์ 2: ข้อมูลติดต่อ */}
-                  <div className="md:col-span-4 lg:col-span-5">
-                    <h3 className="text-lg font-bold text-gray-900 mb-6 border-l-4 border-red-600 pl-3">
+                  <div className="lg:col-span-4">
+                    <h3 className="text-lg font-extrabold text-slate-900 mb-6 border-l-4 border-rose-500 pl-3">
                       ติดต่อสาขาวิชา
                     </h3>
                     <div className="space-y-4">
                       <div className="flex items-start gap-3">
-                        <svg className="w-5 h-5 text-red-600 mt-1 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                        <span className="text-sm text-gray-600 font-light leading-relaxed">
+                        <svg className="w-5 h-5 text-rose-500 mt-1 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                        <span className="text-sm text-slate-600 font-medium leading-relaxed">
                           สาขาวิชาวิศวกรรมชีวการแพทย์ อาคาร 78 ชั้น 4<br />
                           คณะวิทยาศาสตร์ประยุกต์ มหาวิทยาลัยเทคโนโลยีพระจอมเกล้าพระนครเหนือ<br />
                           1518 ถนนประชาราษฎร์ 1 แขวงวงศ์สว่าง เขตบางซื่อ กรุงเทพฯ 10800
                         </span>
                       </div>
                       <div className="flex items-center gap-3">
-                        <svg className="w-5 h-5 text-red-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
-                        <span className="text-sm text-gray-600 font-light">02-555-2000 ต่อ 4402</span>
+                        <svg className="w-5 h-5 text-rose-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"></path></svg>
+                        <span className="text-sm text-slate-600 font-medium">02-555-2000 ต่อ 4402</span>
                       </div>
                       <div className="flex items-center gap-3">
-                        <svg className="w-5 h-5 text-red-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
-                        <span className="text-sm text-gray-600 font-light">bme.kmutnb.th@gmail.com</span>
+                        <svg className="w-5 h-5 text-rose-500 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                        <span className="text-sm text-slate-600 font-medium">bme.kmutnb.th@gmail.com</span>
                       </div>
                     </div>
                   </div>
 
-                  {/* คอลัมน์ 3: ผังเว็บไซต์ */}
-                  <div className="md:col-span-3 lg:col-span-3">
-                    <h3 className="text-lg font-bold text-gray-900 mb-6 border-l-4 border-red-600 pl-3">
+                  {/* คอลัมน์ 3: ผังเว็บไซต์ (Site Map) จัดเรียงเป็น 2 คอลัมน์ย่อยเพื่อประหยัดพื้นที่ */}
+                  <div className="lg:col-span-4">
+                    <h3 className="text-lg font-extrabold text-slate-900 mb-6 border-l-4 border-rose-500 pl-3">
                       ผังเว็บไซต์
                     </h3>
-                    <ul className="space-y-3">
-                      <li><Link to="/" className="text-sm text-gray-600 font-light hover:text-red-600 transition-colors">หน้าแรก</Link></li>
-                      <li><Link to="/about/department" className="text-sm text-gray-600 font-light hover:text-red-600 transition-colors">เกี่ยวกับสาขาวิชา</Link></li>
-                      <li><Link to="/admission" className="text-sm text-gray-600 font-light hover:text-red-600 transition-colors">สมัครเรียน</Link></li>
-                      <li><Link to="/events" className="text-sm text-gray-600 font-light hover:text-red-600 transition-colors">ข่าวสารและกิจกรรม</Link></li>
-                      <li><Link to="/student-services/calendar" className="text-sm text-gray-600 font-light hover:text-red-600 transition-colors">บริการนักศึกษา</Link></li>
-                      <li><Link to="/curriculum" className="text-sm text-gray-600 font-light hover:text-red-600 transition-colors">แผนการเรียน</Link></li>
-                      <li><Link to="/alumni/database" className="text-sm text-gray-600 font-light hover:text-red-600 transition-colors">ศิษย์เก่าสัมพันธ์</Link></li>
-                      <li><Link to="/shop" className="text-sm text-gray-600 font-light hover:text-red-600 transition-colors">ร้านค้าสาขาวิชา</Link></li>
-                      <li><Link to="/contact" className="text-sm text-gray-600 font-light hover:text-red-600 transition-colors">ติดต่อเรา</Link></li>
+                    <ul className="grid grid-cols-2 gap-x-4 gap-y-3">
+                      <li><Link to="/" className="text-sm text-slate-600 font-medium hover:text-rose-600 transition-colors flex items-center gap-1.5"><span className="text-[10px]">▶</span> หน้าแรก</Link></li>
+                      <li><Link to="/about/department" className="text-sm text-slate-600 font-medium hover:text-rose-600 transition-colors flex items-center gap-1.5"><span className="text-[10px]">▶</span> เกี่ยวกับสาขาวิชา</Link></li>
+                      <li><Link to="/admission" className="text-sm text-slate-600 font-medium hover:text-rose-600 transition-colors flex items-center gap-1.5"><span className="text-[10px]">▶</span> สมัครเรียน</Link></li>
+                      <li><Link to="/events" className="text-sm text-slate-600 font-medium hover:text-rose-600 transition-colors flex items-center gap-1.5"><span className="text-[10px]">▶</span> ข่าวสารและกิจกรรม</Link></li>
+                      <li><Link to="/student-services/web" className="text-sm text-slate-600 font-medium hover:text-rose-600 transition-colors flex items-center gap-1.5"><span className="text-[10px]">▶</span> บริการนักศึกษา</Link></li>
+                      <li><Link to="/curriculum" className="text-sm text-slate-600 font-medium hover:text-rose-600 transition-colors flex items-center gap-1.5"><span className="text-[10px]">▶</span> แผนการเรียน</Link></li>
+                      <li><Link to="/alumni/relations" className="text-sm text-slate-600 font-medium hover:text-rose-600 transition-colors flex items-center gap-1.5"><span className="text-[10px]">▶</span> ศิษย์เก่าสัมพันธ์</Link></li>
+                      <li><Link to="/shop" className="text-sm text-slate-600 font-medium hover:text-rose-600 transition-colors flex items-center gap-1.5"><span className="text-[10px]">▶</span> ร้านค้าสาขาวิชา</Link></li>
+                      <li><Link to="/contact" className="text-sm text-slate-600 font-medium hover:text-rose-600 transition-colors flex items-center gap-1.5"><span className="text-[10px]">▶</span> ติดต่อเรา</Link></li>
                     </ul>
                   </div>
 
                 </div>
 
-                {/* Bottom Copyright */}
-                <div className="border-t border-gray-200 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
-                  <p className="text-xs text-gray-500 font-light text-center md:text-left">
+                {/* Bottom Copyright & Legal */}
+                <div className="border-t border-slate-200 pt-6 flex flex-col md:flex-row justify-between items-center gap-4">
+                  <p className="text-xs text-slate-500 font-medium text-center md:text-left">
                     © {new Date().getFullYear()} BME KMUTNB. สงวนลิขสิทธิ์.<br />
-                    สาขาวิชาวิศวกรรมชีวการแพทย์ ภาควิชาฟิสิกส์อุตสาหกรรมและอุปกรณ์การแพทย์ คณะวิทยาศาสตร์ประยุกต์ มจพ.
+                    สาขาวิชาวิศวกรรมชีวการแพทย์ ภาควิชาฟิสิกส์อุตสาหกรรมและอุปกรณ์การแพทย์ คณะวิทยาศาสตร์ประยุกต์
                   </p>
                   <div className="flex gap-4">
-                    <Link to="/contact" className="text-xs text-gray-500 hover:text-red-600 font-light">นโยบายความเป็นส่วนตัว (PDPA)</Link>
-                    <span className="text-gray-300">|</span>
-                    <Link to="/contact" className="text-xs text-gray-500 hover:text-red-600 font-light">ข้อกำหนดการใช้งาน</Link>
+                    <Link to="/contact" className="text-xs text-slate-500 hover:text-rose-600 font-medium transition-colors">นโยบายความเป็นส่วนตัว (PDPA)</Link>
+                    <span className="text-slate-300">|</span>
+                    <Link to="/contact" className="text-xs text-slate-500 hover:text-rose-600 font-medium transition-colors">ข้อกำหนดการใช้งาน</Link>
                   </div>
                 </div>
 
               </div>
             </footer>
+
             <ScrollToTopButton />
           </div>
         </Router>

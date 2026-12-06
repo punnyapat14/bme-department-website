@@ -5,16 +5,43 @@
   --font-sans: 'Prompt', sans-serif;
 }
 
-/* 📌 ป้องกันหน้าเว็บเลื่อนซ้าย-ขวา (ล้นจอ) บนมือถือ */
+/* ========================================== */
+/* 📌 Global Reset & Responsive Rules         */
+/* ========================================== */
+@layer base {
+  html, body {
+    @apply overflow-x-hidden w-full m-0 p-0;
+    font-family: 'Prompt', sans-serif;
+    max-width: 100vw;
+    /* ป้องกันปัญหาหน้าจอบีบแคบเกินไปแล้วโครงสร้างแตก */
+    min-width: 320px; 
+  }
+  
+  /* บังคับรูปภาพและวิดีโอไม่ให้ล้นกล่องและรักษาสัดส่วน */
+  img, video, svg {
+    @apply max-w-full h-auto object-contain; 
+  }
+
+  /* ป้องกัน Flex/Grid Item ขยายตัวดันขอบจอแตก และรวม border+padding ไว้ใน width */
+  * {
+    min-width: 0;
+    box-sizing: border-box; 
+  }
+}
+
+/* 📌 Fallback ป้องกันการเลื่อนซ้าย-ขวา (สำหรับเบราว์เซอร์เก่า) */
 html, body {
   font-family: 'Prompt', sans-serif;
   overflow-x: hidden;
   width: 100%;
   margin: 0;
   padding: 0;
+  min-width: 320px;
 }
 
-/* Custom Scrollbar สำหรับกล่อง PDPA */
+/* ========================================== */
+/* 📌 Custom Scrollbar                        */
+/* ========================================== */
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
 }
