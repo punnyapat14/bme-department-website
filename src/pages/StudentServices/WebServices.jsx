@@ -19,23 +19,21 @@ const QUICK_NAV_SECTIONS = [
   { id: 'sec-exam', label: 'ที่นั่งสอบ' },
   { id: 'sec-scholarship', label: 'ทุนการศึกษา' },
   { id: 'sec-service', label: 'บริการและสวัสดิการ' },
+  { id: 'sec-accident', label: 'ประกันอุบัติเหตุ & คลินิก' },
   { id: 'sec-social', label: 'เพจหน่วยงาน' }
 ];
 
 // 📌 ค่าเริ่มต้นของการ์ดไฮไลต์แต่ละหมวด
 const DEFAULT_HIGHLIGHT_CARDS = {
   web: {
-    badge: 'CENTRAL PORTAL & LEARNING HUB',
     title: 'รวมระบบสำคัญและแหล่งเรียนรู้สำหรับนักศึกษา',
     desc: 'เข้าถึงระบบทะเบียน ระบบการเรียนการสอน จองห้อง และบริการของมหาวิทยาลัยได้ในที่เดียว'
   },
   exam: {
-    badge: 'EXAMINATION ROOM & SEATING',
     title: 'ตรวจสอบห้องสอบ เลขที่นั่ง และอาคารสอบแยกตามคณะ',
     desc: 'กรุณาตรวจสอบรายละเอียดห้องสอบล่วงหน้าก่อนวันสอบและเตรียมบัตรประจำตัวนักศึกษาให้พร้อม'
   },
   scholarship: {
-    badge: 'STUDENT SCHOLARSHIPS & GRANTS',
     title: 'ช่องทางข่าวสารทุนการศึกษาและกองทุนสนับสนุนนักศึกษา',
     desc: 'ติดตามประกาศรับสมัครทุนเรียนดี ทุนขาดแคลน และทุนสนับสนุนจากหน่วยงานภายในและภายนอก'
   }
@@ -178,15 +176,19 @@ export default function StudentServices() {
   const [pageSettings, setPageSettings] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Lightbox สำหรับดูภาพขยาย (บัตรนักศึกษา / สมุดบัญชี / โปสเตอร์ประกันอุบัติเหตุ)
-  const [previewLightbox, setPreviewLightbox] = useState(null); // { title, subtitle, src, ratioClass }
+  // Lightbox สำหรับดูภาพขยาย
+  const [previewLightbox, setPreviewLightbox] = useState(null);
 
   // States สำหรับ Admin Modal (Web Services Database)
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [formData, setFormData] = useState({ id: '', category: 'ส่วนกลางและระบบการศึกษา', name: '', short: '', url: '', description: '', color: 'from-blue-500 to-cyan-500', img_url: '' });
   const [uploadFile, setUploadFile] = useState(null);
+
+  // States สำหรับอัปโหลดรูปภาพในการตั้งค่าทั่วไป & ICIT
   const [settingsUploadFile, setSettingsUploadFile] = useState(null);
+  const [icitLogoUploadFile, setIcitLogoUploadFile] = useState(null);
+  const [icitMainUploadFile, setIcitMainUploadFile] = useState(null);
 
   // States สำหรับ Modal ตั้งค่าข้อความ (Text Settings & Highlight Cards)
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
@@ -263,7 +265,6 @@ export default function StudentServices() {
   const getHighlightCardContent = (key) => {
     const fallback = DEFAULT_HIGHLIGHT_CARDS[key];
     return {
-      badge: pageSettings?.[`${key}_card_badge`] ?? fallback.badge,
       title: pageSettings?.[`${key}_card_title`] ?? fallback.title,
       desc: pageSettings?.[`${key}_card_desc`] ?? fallback.desc
     };
@@ -283,9 +284,9 @@ export default function StudentServices() {
     if (!file) return null;
     const fileExt = file.name.split('.').pop();
     const fileName = `${Date.now()}_${Math.floor(Math.random() * 1000)}.${fileExt}`;
-    const { error } = await supabase.storage.from('EVENT').upload(`services/${fileName}`, file);
+    const { error } = await supabase.storage.from('Event').upload(`services/${fileName}`, file, { upsert: true });
     if (error) throw error;
-    const { data } = supabase.storage.from('EVENT').getPublicUrl(`services/${fileName}`);
+    const { data } = supabase.storage.from('Event').getPublicUrl(`services/${fileName}`);
     return data.publicUrl;
   };
 
@@ -330,6 +331,8 @@ export default function StudentServices() {
   // ----------------------------------------------------
   const handleOpenSettingsModal = (type) => {
     setSettingsUploadFile(null);
+    setIcitLogoUploadFile(null);
+    setIcitMainUploadFile(null);
     setSettingsModalType(type);
     setSettingsForm({
       ...pageSettings,
@@ -341,10 +344,18 @@ export default function StudentServices() {
       bookbank_label: pageSettings?.bookbank_label ?? 'สมุดบัญชีธนาคาร (Book Bank)',
       bookbank_note: pageSettings?.bookbank_note ?? 'สำหรับรับเงินทุนการศึกษา ค่าตอบแทนผู้ช่วยวิจัย หรือเงินโอนสวัสดิการ',
       bookbank_img_url: pageSettings?.bookbank_img_url ?? '',
+      unihub_title: pageSettings?.unihub_title ?? 'แอปพลิเคชันบริการการศึกษา KMUTNB UNI HUB',
+      unihub_desc: pageSettings?.unihub_desc ?? 'ศูนย์รวมบริการดิจิทัลสำหรับนักศึกษา มจพ. ตรวจสอบตารางเรียน ผลการเรียน ข่าวสารประกาศ และบริการต่างๆ ครบจบในแอปเดียว',
+      unihub_poster_url: pageSettings?.unihub_poster_url ?? '',
+      unihub_url: pageSettings?.unihub_url ?? '',
       accident_title: pageSettings?.accident_title ?? 'สวัสดิการประกันอุบัติเหตุนักศึกษา',
       accident_desc: pageSettings?.accident_desc ?? 'ความคุ้มครองอุบัติเหตุสำหรับนักศึกษาตามสิทธิสวัสดิการมหาวิทยาลัย ตรวจสอบเงื่อนไขความคุ้มครองและขั้นตอนการเคลมได้จากโปสเตอร์ประชาสัมพันธ์',
       accident_poster_url: pageSettings?.accident_poster_url ?? '',
-      accident_url: pageSettings?.accident_url ?? ''
+      accident_url: pageSettings?.accident_url ?? '',
+      clinic_title: pageSettings?.clinic_title ?? 'การให้บริการคลินิก (คลินิกเวชกรรม มจพ.)',
+      clinic_desc: pageSettings?.clinic_desc ?? 'บริการตรวจรักษาโรคทั่วไป ปฐมพยาบาลเบื้องต้น ให้คำปรึกษาด้านสุขภาพ และออกใบรับรองแพทย์สำหรับนักศึกษาและบุคลากร',
+      clinic_poster_url: pageSettings?.clinic_poster_url ?? '',
+      clinic_url: pageSettings?.clinic_url ?? ''
     });
     setIsSettingsModalOpen(true);
   };
@@ -365,7 +376,6 @@ export default function StudentServices() {
     setSettingsModalType('highlight_card');
     setEditHighlightCardKey(cardKey);
     setSettingsForm({
-      badge: current.badge,
       title: current.title,
       desc: current.desc
     });
@@ -376,14 +386,17 @@ export default function StudentServices() {
     e.preventDefault();
     setIsSaving(true);
     try {
-      let payload = { id: 1 };
-      if (settingsModalType === 'banner') {
+      let payload = {};
+
+      if (settingsModalType === 'header') {
+        payload.header_title = settingsForm.header_title;
+        payload.header_subtitle = settingsForm.header_subtitle;
+      } else if (settingsModalType === 'banner') {
         const descField = ['exam', 'scholarship', 'social'].includes(editBannerField) ? `${editBannerField}_desc` : `${editBannerField}_subtitle`;
         payload[`${editBannerField}_title`] = settingsForm.title;
         payload[descField] = settingsForm.subtitle;
       } else if (settingsModalType === 'highlight_card') {
         const key = editHighlightCardKey;
-        payload[`${key}_card_badge`] = settingsForm.badge;
         payload[`${key}_card_title`] = settingsForm.title;
         payload[`${key}_card_desc`] = settingsForm.desc;
       } else if (settingsModalType === 'bank_student_header') {
@@ -405,6 +418,15 @@ export default function StudentServices() {
           const uploadedUrl = await uploadImageToSupabase(settingsUploadFile);
           if (uploadedUrl) payload.bookbank_img_url = uploadedUrl;
         }
+      } else if (settingsModalType === 'unihub') {
+        payload.unihub_title = settingsForm.unihub_title;
+        payload.unihub_desc = settingsForm.unihub_desc;
+        payload.unihub_url = settingsForm.unihub_url || null;
+        payload.unihub_poster_url = settingsForm.unihub_poster_url || null;
+        if (settingsUploadFile) {
+          const uploadedUrl = await uploadImageToSupabase(settingsUploadFile);
+          if (uploadedUrl) payload.unihub_poster_url = uploadedUrl;
+        }
       } else if (settingsModalType === 'accident_insurance') {
         payload.accident_title = settingsForm.accident_title;
         payload.accident_desc = settingsForm.accident_desc;
@@ -414,18 +436,67 @@ export default function StudentServices() {
           const uploadedUrl = await uploadImageToSupabase(settingsUploadFile);
           if (uploadedUrl) payload.accident_poster_url = uploadedUrl;
         }
-      } else {
-        payload = { ...settingsForm };
+      } else if (settingsModalType === 'clinic_service') {
+        payload.clinic_title = settingsForm.clinic_title;
+        payload.clinic_desc = settingsForm.clinic_desc;
+        payload.clinic_url = settingsForm.clinic_url || null;
+        payload.clinic_poster_url = settingsForm.clinic_poster_url || null;
+        if (settingsUploadFile) {
+          const uploadedUrl = await uploadImageToSupabase(settingsUploadFile);
+          if (uploadedUrl) payload.clinic_poster_url = uploadedUrl;
+        }
+      } else if (settingsModalType === 'icit_wifi_software') {
+        payload.icit_title = settingsForm.icit_title;
+        payload.icit_subtitle = settingsForm.icit_subtitle;
+        payload.icit_desc = settingsForm.icit_desc;
+        payload.icit_url = settingsForm.icit_url;
+        payload.icit_logo_img = settingsForm.icit_logo_img;
+        payload.icit_main_img = settingsForm.icit_main_img;
+        payload.software_title = settingsForm.software_title;
+        payload.software_url = settingsForm.software_url;
+        payload.wifi_title = settingsForm.wifi_title;
+        payload.wifi_url = settingsForm.wifi_url;
+        payload.wifi_kmutnb_desc1 = settingsForm.wifi_kmutnb_desc1;
+        payload.wifi_kmutnb_desc2 = settingsForm.wifi_kmutnb_desc2;
+        payload.wifi_eduroam_user = settingsForm.wifi_eduroam_user;
+        payload.wifi_eduroam_pass = settingsForm.wifi_eduroam_pass;
+
+        if (icitLogoUploadFile) {
+          const uploadedLogoUrl = await uploadImageToSupabase(icitLogoUploadFile);
+          if (uploadedLogoUrl) payload.icit_logo_img = uploadedLogoUrl;
+        }
+        if (icitMainUploadFile) {
+          const uploadedMainUrl = await uploadImageToSupabase(icitMainUploadFile);
+          if (uploadedMainUrl) payload.icit_main_img = uploadedMainUrl;
+        }
+      } else if (settingsModalType === 'clinic_hosting') {
+        payload.it_clinic_title = settingsForm.it_clinic_title;
+        payload.it_clinic_url = settingsForm.it_clinic_url;
+        payload.it_clinic_student_price = settingsForm.it_clinic_student_price;
+        payload.it_clinic_staff_price = settingsForm.it_clinic_staff_price;
+        payload.hosting_title = settingsForm.hosting_title;
+        payload.hosting_url = settingsForm.hosting_url;
+        payload.hosting_desc = settingsForm.hosting_desc;
+      } else if (settingsModalType === 'social') {
+        payload.social_title = settingsForm.social_title;
+        payload.social_desc = settingsForm.social_desc;
       }
 
-      const { error } = await supabase.from('service_page_settings').upsert(payload, { onConflict: 'id' });
+      const { error } = await supabase
+        .from('service_page_settings')
+        .update(payload)
+        .eq('id', 1);
+
       if (error) throw error;
+
       setPageSettings({ ...pageSettings, ...payload });
       setSettingsUploadFile(null);
+      setIcitLogoUploadFile(null);
+      setIcitMainUploadFile(null);
       setIsSettingsModalOpen(false);
     } catch (error) {
       console.error('Save settings error:', error);
-      alert('บันทึกการตั้งค่าไม่สำเร็จ (ตรวจสอบคอลัมน์ในตาราง service_page_settings)');
+      alert(`บันทึกการตั้งค่าไม่สำเร็จ: ${error.message || 'ตรวจสอบคอลัมน์ในตาราง service_page_settings'}`);
     } finally {
       setIsSaving(false);
     }
@@ -520,10 +591,23 @@ export default function StudentServices() {
   const bookBankNote = pageSettings.bookbank_note ?? 'สำหรับรับเงินทุนการศึกษา ค่าตอบแทนผู้ช่วยวิจัย หรือเงินโอนสวัสดิการ';
   const resolvedBookBankImg = pageSettings.bookbank_img_url || bookBankAsset;
 
+  // ข้อมูลการ์ด KMUTNB UNI HUB
+  const unihubTitle = pageSettings.unihub_title ?? 'แอปพลิเคชันบริการการศึกษา KMUTNB UNI HUB';
+  const unihubDesc = pageSettings.unihub_desc ?? 'ศูนย์รวมบริการดิจิทัลสำหรับนักศึกษา มจพ. ตรวจสอบตารางเรียน ผลการเรียน ข่าวสารประกาศ และบริการต่างๆ ครบจบในแอปเดียว';
+  const unihubPosterUrl = pageSettings.unihub_poster_url || '';
+  const unihubUrl = pageSettings.unihub_url || '';
+
+  // ข้อมูลการ์ดสวัสดิการประกันอุบัติเหตุนักศึกษา
   const accidentTitle = pageSettings.accident_title ?? 'สวัสดิการประกันอุบัติเหตุนักศึกษา';
   const accidentDesc = pageSettings.accident_desc ?? 'ความคุ้มครองอุบัติเหตุสำหรับนักศึกษาตามสิทธิสวัสดิการมหาวิทยาลัย ตรวจสอบเงื่อนไขความคุ้มครองและขั้นตอนการเคลมได้จากโปสเตอร์ประชาสัมพันธ์';
   const accidentPosterUrl = pageSettings.accident_poster_url || '';
   const accidentUrl = pageSettings.accident_url || '';
+
+  // ข้อมูลการ์ดการให้บริการคลินิก
+  const clinicTitle = pageSettings.clinic_title ?? 'การให้บริการคลินิก (คลินิกเวชกรรม มจพ.)';
+  const clinicDesc = pageSettings.clinic_desc ?? 'บริการตรวจรักษาโรคทั่วไป ปฐมพยาบาลเบื้องต้น ให้คำปรึกษาด้านสุขภาพ และออกใบรับรองแพทย์สำหรับนักศึกษาและบุคลากร';
+  const clinicPosterUrl = pageSettings.clinic_poster_url || '';
+  const clinicUrl = pageSettings.clinic_url || '';
 
   return (
     <div className="relative font-sans text-slate-900 bg-[#fdfcff] min-h-screen pt-2 sm:pt-4 pb-24 sm:pb-32 overflow-x-clip">
@@ -623,11 +707,7 @@ export default function StudentServices() {
                   />
                 )}
 
-                <div className={`text-center sm:text-left space-y-1 flex-1 ${isAdmin ? 'sm:pr-10' : ''}`}>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-100/90 text-purple-700 text-[10px] font-black uppercase tracking-wider">
-                    <span className="w-1.5 h-1.5 rounded-full bg-purple-600 animate-ping"></span>
-                    {webHighlight.badge}
-                  </span>
+                <div className={`text-center sm:text-left space-y-1.5 flex-1 ${isAdmin ? 'sm:pr-10' : ''}`}>
                   <h4 className="text-base sm:text-lg font-black text-slate-800">
                     {webHighlight.title}
                   </h4>
@@ -779,11 +859,7 @@ export default function StudentServices() {
                   />
                 </div>
 
-                <div className={`text-center sm:text-right space-y-1 flex-1 ${isAdmin ? 'sm:pr-10' : ''}`}>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100/90 text-amber-800 text-[10px] font-black uppercase tracking-wider">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                    {examHighlight.badge}
-                  </span>
+                <div className={`text-center sm:text-right space-y-1.5 flex-1 ${isAdmin ? 'sm:pr-10' : ''}`}>
                   <h4 className="text-base sm:text-lg font-black text-slate-800">
                     {examHighlight.title}
                   </h4>
@@ -874,11 +950,7 @@ export default function StudentServices() {
                   />
                 )}
 
-                <div className={`text-center sm:text-left space-y-1 flex-1 ${isAdmin ? 'sm:pr-10' : ''}`}>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100/90 text-emerald-700 text-[10px] font-black uppercase tracking-wider">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-bounce"></span>
-                    {scholarshipHighlight.badge}
-                  </span>
+                <div className={`text-center sm:text-left space-y-1.5 flex-1 ${isAdmin ? 'sm:pr-10' : ''}`}>
                   <h4 className="text-base sm:text-lg font-black text-slate-800">
                     {scholarshipHighlight.title}
                   </h4>
@@ -941,7 +1013,7 @@ export default function StudentServices() {
           </FadeInSection>
         </section>
 
-        {/* ---------------- 📌 4. บริการและสวัสดิการ ---------------- */}
+        {/* ---------------- 📌 4. บริการและสวัสดิการ (ICIT, บัตรนักศึกษา, KMUTNB UNI HUB) ---------------- */}
         <section id="sec-service" className="scroll-mt-24">
           <FadeInSection delay="0.3s">
             <div className={`p-5 sm:p-8 md:p-10 lg:p-12 mb-8 sm:mb-12 ${bentoGlass} border border-slate-100/80`}>
@@ -1222,7 +1294,7 @@ export default function StudentServices() {
                   </div>
                 </div>
 
-                {/* 4.2 💳 บัตรประจำตัวนักศึกษาและบัญชีธนาคาร (แยกปุ่มแก้ไขหัวข้อ, บัตรนักศึกษา, สมุดบัญชี ชัดเจน) */}
+                {/* 4.2 💳 บัตรประจำตัวนักศึกษาและบัญชีธนาคาร */}
                 <motion.div
                   initial={{ opacity: 0, y: 18 }}
                   whileInView={{ opacity: 1, y: 0 }}
@@ -1273,7 +1345,6 @@ export default function StudentServices() {
                         />
                       )}
 
-                      {/* Shimmer Sweep Animation */}
                       <motion.div
                         initial={{ x: "-130%", opacity: 0 }}
                         whileHover={{ x: "160%", opacity: [0, 0.45, 0] }}
@@ -1327,7 +1398,6 @@ export default function StudentServices() {
                         />
                       )}
 
-                      {/* Shimmer Sweep Animation */}
                       <motion.div
                         initial={{ x: "-130%", opacity: 0 }}
                         whileHover={{ x: "160%", opacity: [0, 0.45, 0] }}
@@ -1361,7 +1431,133 @@ export default function StudentServices() {
                   </div>
                 </motion.div>
 
-                {/* 4.3 🛡️ สวัสดิการประกันอุบัติเหตุนักศึกษา (แยกการ์ดแก้ไขเฉพาะส่วนนี้ + ไม่มีป้าย EN ด้านบน) */}
+                {/* 4.3 📱 ประชาสัมพันธ์ แอปพลิเคชันบริการการศึกษา KMUTNB UNI HUB (อยู่ในส่วน ICIT ช่วงท้ายแทนการ์ดประกันเดิม) */}
+                <motion.div
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.6 }}
+                  className="relative overflow-hidden rounded-2xl sm:rounded-[2rem] bg-gradient-to-br from-blue-50/80 via-white to-indigo-50/70 border border-blue-100/90 p-5 sm:p-8 shadow-sm"
+                >
+                  {isAdmin && (
+                    <ActionButtons
+                      onEdit={() => handleOpenSettingsModal('unihub')}
+                      positionClass="top-3.5 right-3.5"
+                      hideDelete={true}
+                      size="sm"
+                    />
+                  )}
+
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+                    <div className={`lg:col-span-7 space-y-4 ${isAdmin ? 'pr-10 lg:pr-4' : ''}`}>
+                      <h3 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">
+                        {unihubTitle}
+                      </h3>
+
+                      <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed whitespace-pre-line">
+                        {unihubDesc}
+                      </p>
+
+                      <div className="p-4 rounded-2xl bg-white/90 border border-blue-100 text-xs text-slate-600 space-y-1.5 shadow-2xs">
+                        <p className="font-bold text-slate-800 flex items-center gap-1.5">
+                          <svg className="w-4 h-4 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                          <span>สัดส่วนกราฟิกประชาสัมพันธ์ที่รองรับ: 1080 × 1350 px (แนวตั้ง 4:5)</span>
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          {isAdmin
+                            ? 'กดปุ่มแก้ไขด้านขวาบนเพื่ออัปโหลดภาพโปสเตอร์ KMUTNB UNI HUB ขนาด 1080×1350 px หรือใส่ลิงก์ดาวน์โหลดแอป'
+                            : 'สามารถคลิกที่ภาพโปสเตอร์ด้านข้างเพื่อขยายดูรายละเอียดได้'}
+                        </p>
+                      </div>
+
+                      {unihubUrl && (
+                        <div className="pt-1">
+                          <a
+                            href={unihubUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs shadow-md transition-all transform hover:-translate-y-0.5"
+                          >
+                            <span>ดาวน์โหลด / เข้าใช้งาน KMUTNB UNI HUB</span>
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                          </a>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="lg:col-span-5 flex flex-col items-center">
+                      <motion.div
+                        whileHover={{ y: -5, scale: 1.015 }}
+                        transition={{ type: "spring", stiffness: 280, damping: 22 }}
+                        onClick={() => {
+                          if (unihubPosterUrl) {
+                            setPreviewLightbox({
+                              title: unihubTitle,
+                              subtitle: 'กราฟิกประชาสัมพันธ์ขนาด 1080 × 1350 px',
+                              src: unihubPosterUrl,
+                              ratioClass: "max-h-[82vh] w-auto object-contain"
+                            });
+                          }
+                        }}
+                        className={`relative w-full max-w-[340px] aspect-[1080/1350] rounded-2xl sm:rounded-3xl bg-white border-2 border-dashed border-blue-200/90 shadow-md overflow-hidden flex items-center justify-center ${unihubPosterUrl ? 'cursor-pointer group' : ''}`}
+                      >
+                        {unihubPosterUrl ? (
+                          <>
+                            <img
+                              src={unihubPosterUrl}
+                              alt={unihubTitle}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            />
+                            <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-slate-950/75 via-slate-900/35 to-transparent flex items-center justify-between text-white text-[11px] font-bold">
+                              <span>1080 × 1350 px</span>
+                              <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs">ขยายดูภาพ</span>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="p-6 text-center space-y-2.5">
+                            <div className="w-12 h-12 mx-auto rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shadow-inner">
+                              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+                            </div>
+                            <p className="text-xs font-black text-slate-700">ช่องแสดงรูป KMUTNB UNI HUB</p>
+                            <p className="text-[11px] font-bold text-blue-600 bg-blue-50 px-2.5 py-1 rounded-full inline-block">
+                              ขนาด 1080 × 1350 px (4:5)
+                            </p>
+                            <p className="text-[10px] text-slate-400">
+                              {isAdmin ? 'อัปโหลดรูปภาพได้ในปุ่มแก้ไขด้านขวาบน' : 'รอการอัปเดตภาพโปสเตอร์ประชาสัมพันธ์'}
+                            </p>
+                          </div>
+                        )}
+                      </motion.div>
+                    </div>
+                  </div>
+                </motion.div>
+              </div>
+            </div>
+          </FadeInSection>
+        </section>
+
+        {/* ---------------- 📌 5. สวัสดิการประกันอุบัติเหตุนักศึกษา & การให้บริการคลินิก (แยกการ์ดอิสระ + แบนเนอร์ใหม่) ---------------- */}
+        <section id="sec-accident" className="scroll-mt-24">
+          <FadeInSection delay="0.32s">
+            <div className={`p-5 sm:p-8 md:p-10 lg:p-12 mb-8 sm:mb-12 ${bentoGlass} border border-slate-100/80`}>
+              {isAdmin && (
+                <SectionAdminToolbar
+                  onEditBanner={() => handleOpenBannerModal('sec_accident')}
+                  addLabel={null}
+                />
+              )}
+
+              <div className="flex flex-col items-center">
+                <SectionBanner text={pageSettings.sec_accident_title || "สวัสดิการประกันอุบัติเหตุนักศึกษา"} variant="service" />
+                {pageSettings.sec_accident_subtitle && (
+                  <p className="text-slate-500 font-medium text-xs sm:text-sm text-center -mt-4 md:-mt-8 mb-4 whitespace-pre-line">
+                    {pageSettings.sec_accident_subtitle}
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-5 sm:mt-6 space-y-6 sm:space-y-8">
+                {/* 5.1 🛡️ สวัสดิการประกันอุบัติเหตุนักศึกษา */}
                 <motion.div
                   initial={{ opacity: 0, y: 18 }}
                   whileInView={{ opacity: 1, y: 0 }}
@@ -1379,7 +1575,6 @@ export default function StudentServices() {
                   )}
 
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-                    {/* ฝั่งรายละเอียดสวัสดิการประกันอุบัติเหตุ */}
                     <div className={`lg:col-span-7 space-y-4 ${isAdmin ? 'pr-10 lg:pr-4' : ''}`}>
                       <h3 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">
                         {accidentTitle}
@@ -1416,7 +1611,6 @@ export default function StudentServices() {
                       )}
                     </div>
 
-                    {/* ฝั่งช่องแสดงรูปกราฟิกนำเสนอ ขนาด 1080*1350 px (Aspect 4 / 5) */}
                     <div className="lg:col-span-5 flex flex-col items-center">
                       <motion.div
                         whileHover={{ y: -5, scale: 1.015 }}
@@ -1463,12 +1657,113 @@ export default function StudentServices() {
                     </div>
                   </div>
                 </motion.div>
+
+                {/* 5.2 🏥 การให้บริการคลินิก (ต่อจากการ์ดประกันอุบัติเหตุ) */}
+                <motion.div
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.6 }}
+                  className="relative overflow-hidden rounded-2xl sm:rounded-[2rem] bg-gradient-to-br from-emerald-50/75 via-white to-teal-50/60 border border-emerald-100/90 p-5 sm:p-8 shadow-sm"
+                >
+                  {isAdmin && (
+                    <ActionButtons
+                      onEdit={() => handleOpenSettingsModal('clinic_service')}
+                      positionClass="top-3.5 right-3.5"
+                      hideDelete={true}
+                      size="sm"
+                    />
+                  )}
+
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+                    <div className={`lg:col-span-7 space-y-4 ${isAdmin ? 'pr-10 lg:pr-4' : ''}`}>
+                      <h3 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight">
+                        {clinicTitle}
+                      </h3>
+
+                      <p className="text-xs sm:text-sm text-slate-600 font-medium leading-relaxed whitespace-pre-line">
+                        {clinicDesc}
+                      </p>
+
+                      <div className="p-4 rounded-2xl bg-white/90 border border-emerald-100 text-xs text-slate-600 space-y-1.5 shadow-2xs">
+                        <p className="font-bold text-slate-800 flex items-center gap-1.5">
+                          <svg className="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+                          <span>สัดส่วนกราฟิกประชาสัมพันธ์ที่รองรับ: 1080 × 1350 px (แนวตั้ง 4:5)</span>
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          {isAdmin
+                            ? 'กดปุ่มแก้ไขด้านขวาบนเพื่ออัปโหลดภาพโปสเตอร์การให้บริการคลินิกขนาด 1080×1350 px หรือใส่ลิงก์ข้อมูลเพิ่มเติม'
+                            : 'สามารถคลิกที่ภาพโปสเตอร์ด้านข้างเพื่อขยายดูรายละเอียดได้'}
+                        </p>
+                      </div>
+
+                      {clinicUrl && (
+                        <div className="pt-1">
+                          <a
+                            href={clinicUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold text-xs shadow-md transition-all transform hover:-translate-y-0.5"
+                          >
+                            <span>ดูรายละเอียดการให้บริการคลินิก</span>
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                          </a>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="lg:col-span-5 flex flex-col items-center">
+                      <motion.div
+                        whileHover={{ y: -5, scale: 1.015 }}
+                        transition={{ type: "spring", stiffness: 280, damping: 22 }}
+                        onClick={() => {
+                          if (clinicPosterUrl) {
+                            setPreviewLightbox({
+                              title: clinicTitle,
+                              subtitle: 'กราฟิกประชาสัมพันธ์ขนาด 1080 × 1350 px',
+                              src: clinicPosterUrl,
+                              ratioClass: "max-h-[82vh] w-auto object-contain"
+                            });
+                          }
+                        }}
+                        className={`relative w-full max-w-[340px] aspect-[1080/1350] rounded-2xl sm:rounded-3xl bg-white border-2 border-dashed border-emerald-200/90 shadow-md overflow-hidden flex items-center justify-center ${clinicPosterUrl ? 'cursor-pointer group' : ''}`}
+                      >
+                        {clinicPosterUrl ? (
+                          <>
+                            <img
+                              src={clinicPosterUrl}
+                              alt={clinicTitle}
+                              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                            />
+                            <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-slate-950/75 via-slate-900/35 to-transparent flex items-center justify-between text-white text-[11px] font-bold">
+                              <span>1080 × 1350 px</span>
+                              <span className="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs">ขยายดูภาพ</span>
+                            </div>
+                          </>
+                        ) : (
+                          <div className="p-6 text-center space-y-2.5">
+                            <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shadow-inner">
+                              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" /></svg>
+                            </div>
+                            <p className="text-xs font-black text-slate-700">ช่องแสดงรูปกราฟิกการให้บริการคลินิก</p>
+                            <p className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full inline-block">
+                              ขนาด 1080 × 1350 px (4:5)
+                            </p>
+                            <p className="text-[10px] text-slate-400">
+                              {isAdmin ? 'อัปโหลดรูปภาพได้ในปุ่มแก้ไขด้านขวาบน' : 'รอการอัปเดตภาพโปสเตอร์ประชาสัมพันธ์'}
+                            </p>
+                          </div>
+                        )}
+                      </motion.div>
+                    </div>
+                  </div>
+                </motion.div>
               </div>
             </div>
           </FadeInSection>
         </section>
 
-        {/* ---------------- 📌 5. เพจหน่วยงาน ---------------- */}
+        {/* ---------------- 📌 6. เพจหน่วยงาน ---------------- */}
         <section id="sec-social" className="scroll-mt-24">
           <FadeInSection delay="0.35s">
             <div className={`p-5 sm:p-8 md:p-10 lg:p-12 mb-8 sm:mb-12 ${bentoGlass} border border-slate-100/80 relative`}>
@@ -1693,7 +1988,7 @@ export default function StudentServices() {
 
                   <div className="mt-3">
                     <label className="block text-xs font-bold text-slate-700 mb-1">หรือ URL รูปภาพโดยตรง</label>
-                    <input type="url" value={formData.img_url} onChange={e => setFormData({ ...formData, img_url: e.target.value })} placeholder="https://..." className="w-full p-2.5 sm:p-3 bg-white border border-slate-200 rounded-xl text-sm" />
+                    <input type="text" value={formData.img_url} onChange={e => setFormData({ ...formData, img_url: e.target.value })} placeholder="https://..." className="w-full p-2.5 sm:p-3 bg-white border border-slate-200 rounded-xl text-sm" />
                   </div>
 
                   {formData.img_url && (
@@ -1728,7 +2023,9 @@ export default function StudentServices() {
                    settingsModalType === 'bank_student_header' ? '✏️ แก้ไขหัวข้อบัตรนักศึกษาและบัญชีธนาคาร' :
                    settingsModalType === 'student_card' ? '✏️ แก้ไขการ์ดบัตรประจำตัวนักศึกษา' :
                    settingsModalType === 'book_bank' ? '✏️ แก้ไขการ์ดสมุดบัญชีธนาคาร' :
+                   settingsModalType === 'unihub' ? '✏️ แก้ไขประชาสัมพันธ์ KMUTNB UNI HUB' :
                    settingsModalType === 'accident_insurance' ? '✏️ แก้ไขสวัสดิการประกันอุบัติเหตุนักศึกษา' :
+                   settingsModalType === 'clinic_service' ? '✏️ แก้ไขการให้บริการคลินิก' :
                    settingsModalType === 'social' ? '✏️ ตั้งค่าโซเชียลมีเดีย' :
                    '✏️ ตั้งค่าข้อมูล'}
                 </h2>
@@ -1764,16 +2061,6 @@ export default function StudentServices() {
 
                 {settingsModalType === 'highlight_card' && (
                   <>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-600 mb-1">ป้ายกำกับด้านบน (Badge)</label>
-                      <input
-                        type="text"
-                        value={settingsForm.badge || ''}
-                        onChange={(e) => setSettingsForm({ ...settingsForm, badge: e.target.value })}
-                        className="w-full p-2.5 sm:p-3 border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500 text-sm"
-                        required
-                      />
-                    </div>
                     <div>
                       <label className="block text-xs font-bold text-slate-600 mb-1">หัวข้อการ์ด</label>
                       <input
@@ -1860,7 +2147,7 @@ export default function StudentServices() {
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">หรือ URL รูปบัตรประจำตัวนักศึกษา</label>
                         <input
-                          type="url"
+                          type="text"
                           value={settingsForm.student_card_img_url || ''}
                           onChange={e => setSettingsForm({ ...settingsForm, student_card_img_url: e.target.value })}
                           placeholder="เว้นว่างเพื่อใช้รูปเริ่มต้นจากระบบ"
@@ -1910,7 +2197,7 @@ export default function StudentServices() {
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">หรือ URL รูปสมุดบัญชีธนาคาร</label>
                         <input
-                          type="url"
+                          type="text"
                           value={settingsForm.bookbank_img_url || ''}
                           onChange={e => setSettingsForm({ ...settingsForm, bookbank_img_url: e.target.value })}
                           placeholder="เว้นว่างเพื่อใช้รูปเริ่มต้นจากระบบ"
@@ -1921,7 +2208,76 @@ export default function StudentServices() {
                   </>
                 )}
 
-                {/* 4️⃣ แก้ไขเฉพาะการ์ดสวัสดิการประกันอุบัติเหตุนักศึกษา */}
+                {/* 4️⃣ แก้ไขเฉพาะการ์ดประชาสัมพันธ์ KMUTNB UNI HUB */}
+                {settingsModalType === 'unihub' && (
+                  <>
+                    <div>
+                      <label className="block text-xs font-bold mb-1">หัวข้อแอปพลิเคชัน</label>
+                      <input
+                        type="text"
+                        required
+                        value={settingsForm.unihub_title || ''}
+                        onChange={e => setSettingsForm({ ...settingsForm, unihub_title: e.target.value })}
+                        className="w-full p-2.5 sm:p-3 border border-slate-200 rounded-xl text-sm bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1">รายละเอียด KMUTNB UNI HUB</label>
+                      <textarea
+                        rows="3"
+                        value={settingsForm.unihub_desc || ''}
+                        onChange={e => setSettingsForm({ ...settingsForm, unihub_desc: e.target.value })}
+                        className="w-full p-2.5 sm:p-3 border border-slate-200 rounded-xl text-sm bg-white whitespace-pre-line"
+                      ></textarea>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1">ลิงก์ดาวน์โหลด / เข้าใช้งานแอป (ถ้ามี)</label>
+                      <input
+                        type="text"
+                        value={settingsForm.unihub_url || ''}
+                        onChange={e => setSettingsForm({ ...settingsForm, unihub_url: e.target.value })}
+                        placeholder="https://..."
+                        className="w-full p-2.5 sm:p-3 border border-slate-200 rounded-xl text-sm bg-white"
+                      />
+                    </div>
+
+                    <div className="border border-blue-200/80 p-4 rounded-xl bg-blue-50/40 space-y-3">
+                      <div className="flex flex-wrap justify-between items-center gap-2">
+                        <label className="block text-xs font-bold text-slate-700">อัปโหลดรูปกราฟิก KMUTNB UNI HUB</label>
+                        <span className="text-[10px] font-bold text-blue-700 bg-white px-2.5 py-1 rounded-md border border-blue-200 shadow-2xs">
+                          📐 แนะนำขนาด 1080 × 1350 px (สัดส่วน 4:5)
+                        </span>
+                      </div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setSettingsUploadFile(e.target.files[0])}
+                        className="block w-full text-xs sm:text-sm text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200"
+                      />
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">หรือ URL รูปกราฟิก (1080×1350 px)</label>
+                        <input
+                          type="text"
+                          value={settingsForm.unihub_poster_url || ''}
+                          onChange={e => setSettingsForm({ ...settingsForm, unihub_poster_url: e.target.value })}
+                          placeholder="https://..."
+                          className="w-full p-2.5 border border-slate-200 rounded-xl text-sm bg-white"
+                        />
+                      </div>
+                      {(settingsUploadFile || settingsForm.unihub_poster_url) && (
+                        <div className="pt-2">
+                          <img
+                            src={settingsUploadFile ? URL.createObjectURL(settingsUploadFile) : settingsForm.unihub_poster_url}
+                            alt="ตัวอย่างโปสเตอร์"
+                            className="max-h-40 rounded-lg border border-blue-200 object-contain mx-auto"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {/* 5️⃣ แก้ไขเฉพาะการ์ดสวัสดิการประกันอุบัติเหตุนักศึกษา */}
                 {settingsModalType === 'accident_insurance' && (
                   <>
                     <div>
@@ -1946,7 +2302,7 @@ export default function StudentServices() {
                     <div>
                       <label className="block text-xs font-bold mb-1">ลิงก์รายละเอียด / แบบฟอร์มประกันอุบัติเหตุ (ถ้ามี)</label>
                       <input
-                        type="url"
+                        type="text"
                         value={settingsForm.accident_url || ''}
                         onChange={e => setSettingsForm({ ...settingsForm, accident_url: e.target.value })}
                         placeholder="https://..."
@@ -1970,19 +2326,88 @@ export default function StudentServices() {
                       <div>
                         <label className="block text-xs font-bold text-slate-700 mb-1">หรือ URL รูปกราฟิก (1080×1350 px)</label>
                         <input
-                          type="url"
+                          type="text"
                           value={settingsForm.accident_poster_url || ''}
                           onChange={e => setSettingsForm({ ...settingsForm, accident_poster_url: e.target.value })}
                           placeholder="https://..."
                           className="w-full p-2.5 border border-slate-200 rounded-xl text-sm bg-white"
                         />
                       </div>
-                      {settingsForm.accident_poster_url && (
+                      {(settingsUploadFile || settingsForm.accident_poster_url) && (
                         <div className="pt-2">
                           <img
-                            src={settingsForm.accident_poster_url}
+                            src={settingsUploadFile ? URL.createObjectURL(settingsUploadFile) : settingsForm.accident_poster_url}
                             alt="ตัวอย่างโปสเตอร์"
                             className="max-h-40 rounded-lg border border-rose-200 object-contain mx-auto"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </>
+                )}
+
+                {/* 6️⃣ แก้ไขเฉพาะการ์ดการให้บริการคลินิก */}
+                {settingsModalType === 'clinic_service' && (
+                  <>
+                    <div>
+                      <label className="block text-xs font-bold mb-1">หัวข้อการให้บริการคลินิก</label>
+                      <input
+                        type="text"
+                        required
+                        value={settingsForm.clinic_title || ''}
+                        onChange={e => setSettingsForm({ ...settingsForm, clinic_title: e.target.value })}
+                        className="w-full p-2.5 sm:p-3 border border-slate-200 rounded-xl text-sm bg-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1">รายละเอียดการให้บริการคลินิก</label>
+                      <textarea
+                        rows="3"
+                        value={settingsForm.clinic_desc || ''}
+                        onChange={e => setSettingsForm({ ...settingsForm, clinic_desc: e.target.value })}
+                        className="w-full p-2.5 sm:p-3 border border-slate-200 rounded-xl text-sm bg-white whitespace-pre-line"
+                      ></textarea>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold mb-1">ลิงก์รายละเอียดเพิ่มเติม (ถ้ามี)</label>
+                      <input
+                        type="text"
+                        value={settingsForm.clinic_url || ''}
+                        onChange={e => setSettingsForm({ ...settingsForm, clinic_url: e.target.value })}
+                        placeholder="https://..."
+                        className="w-full p-2.5 sm:p-3 border border-slate-200 rounded-xl text-sm bg-white"
+                      />
+                    </div>
+
+                    <div className="border border-emerald-200/80 p-4 rounded-xl bg-emerald-50/40 space-y-3">
+                      <div className="flex flex-wrap justify-between items-center gap-2">
+                        <label className="block text-xs font-bold text-slate-700">อัปโหลดรูปกราฟิกการให้บริการคลินิก</label>
+                        <span className="text-[10px] font-bold text-emerald-700 bg-white px-2.5 py-1 rounded-md border border-emerald-200 shadow-2xs">
+                          📐 แนะนำขนาด 1080 × 1350 px (สัดส่วน 4:5)
+                        </span>
+                      </div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => setSettingsUploadFile(e.target.files[0])}
+                        className="block w-full text-xs sm:text-sm text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-700 hover:file:bg-emerald-200"
+                      />
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">หรือ URL รูปกราฟิก (1080×1350 px)</label>
+                        <input
+                          type="text"
+                          value={settingsForm.clinic_poster_url || ''}
+                          onChange={e => setSettingsForm({ ...settingsForm, clinic_poster_url: e.target.value })}
+                          placeholder="https://..."
+                          className="w-full p-2.5 border border-slate-200 rounded-xl text-sm bg-white"
+                        />
+                      </div>
+                      {(settingsUploadFile || settingsForm.clinic_poster_url) && (
+                        <div className="pt-2">
+                          <img
+                            src={settingsUploadFile ? URL.createObjectURL(settingsUploadFile) : settingsForm.clinic_poster_url}
+                            alt="ตัวอย่างโปสเตอร์"
+                            className="max-h-40 rounded-lg border border-emerald-200 object-contain mx-auto"
                           />
                         </div>
                       )}
@@ -2006,16 +2431,75 @@ export default function StudentServices() {
                     </div>
                     <div>
                       <label className="block text-xs font-bold mb-1">URL งานบริการ ICIT</label>
-                      <input type="url" value={settingsForm.icit_url || ''} onChange={e => setSettingsForm({ ...settingsForm, icit_url: e.target.value })} className="w-full p-2.5 sm:p-3 border rounded-xl text-sm bg-white" />
+                      <input type="text" value={settingsForm.icit_url || ''} onChange={e => setSettingsForm({ ...settingsForm, icit_url: e.target.value })} className="w-full p-2.5 sm:p-3 border rounded-xl text-sm bg-white" />
                     </div>
+
+                    {/* ✅ อัปโหลดไฟล์รูปโลโก้ ICIT & รูปภาพหลัก ICIT */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
-                      <div>
-                        <label className="block text-xs font-bold mb-1">URL โลโก้ ICIT</label>
-                        <input type="text" value={settingsForm.icit_logo_img || ''} onChange={e => setSettingsForm({ ...settingsForm, icit_logo_img: e.target.value })} className="w-full p-2.5 sm:p-3 border rounded-xl text-sm bg-white" />
+                      {/* กล่องที่ 1: โลโก้ ICIT */}
+                      <div className="border border-blue-200/80 p-3.5 rounded-xl bg-blue-50/40 space-y-2.5">
+                        <div className="flex justify-between items-center">
+                          <label className="block text-xs font-bold text-slate-700">โลโก้ ICIT</label>
+                          <span className="text-[10px] font-bold text-blue-700 bg-white px-2 py-0.5 rounded border border-blue-200">1:1 (150×150)</span>
+                        </div>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => setIcitLogoUploadFile(e.target.files[0])}
+                          className="block w-full text-xs text-slate-500 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-[11px] file:font-semibold file:bg-blue-100 file:text-blue-700 hover:file:bg-blue-200"
+                        />
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-600 mb-1">หรือ URL โลโก้ ICIT</label>
+                          <input
+                            type="text"
+                            value={settingsForm.icit_logo_img || ''}
+                            onChange={e => setSettingsForm({ ...settingsForm, icit_logo_img: e.target.value })}
+                            placeholder="https://..."
+                            className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-white"
+                          />
+                        </div>
+                        {(icitLogoUploadFile || settingsForm.icit_logo_img) && (
+                          <div className="pt-1 flex justify-center">
+                            <img
+                              src={icitLogoUploadFile ? URL.createObjectURL(icitLogoUploadFile) : settingsForm.icit_logo_img}
+                              alt="Preview Logo"
+                              className="h-14 w-14 object-contain bg-white rounded-lg p-1 border border-slate-200"
+                            />
+                          </div>
+                        )}
                       </div>
-                      <div>
-                        <label className="block text-xs font-bold mb-1">URL รูปภาพหลัก ICIT</label>
-                        <input type="text" value={settingsForm.icit_main_img || ''} onChange={e => setSettingsForm({ ...settingsForm, icit_main_img: e.target.value })} className="w-full p-2.5 sm:p-3 border rounded-xl text-sm bg-white" />
+
+                      {/* กล่องที่ 2: รูปภาพหลัก ICIT */}
+                      <div className="border border-indigo-200/80 p-3.5 rounded-xl bg-indigo-50/40 space-y-2.5">
+                        <div className="flex justify-between items-center">
+                          <label className="block text-xs font-bold text-slate-700">รูปภาพหลัก ICIT</label>
+                          <span className="text-[10px] font-bold text-indigo-700 bg-white px-2 py-0.5 rounded border border-indigo-200">1:1 (350×350)</span>
+                        </div>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => setIcitMainUploadFile(e.target.files[0])}
+                          className="block w-full text-xs text-slate-500 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-full file:border-0 file:text-[11px] file:font-semibold file:bg-indigo-100 file:text-indigo-700 hover:file:bg-indigo-200"
+                        />
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-600 mb-1">หรือ URL รูปภาพหลัก ICIT</label>
+                          <input
+                            type="text"
+                            value={settingsForm.icit_main_img || ''}
+                            onChange={e => setSettingsForm({ ...settingsForm, icit_main_img: e.target.value })}
+                            placeholder="https://..."
+                            className="w-full p-2 border border-slate-200 rounded-lg text-xs bg-white"
+                          />
+                        </div>
+                        {(icitMainUploadFile || settingsForm.icit_main_img) && (
+                          <div className="pt-1 flex justify-center">
+                            <img
+                              src={icitMainUploadFile ? URL.createObjectURL(icitMainUploadFile) : settingsForm.icit_main_img}
+                              alt="Preview Main"
+                              className="h-14 w-14 object-cover bg-white rounded-lg border border-slate-200"
+                            />
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -2194,7 +2678,7 @@ export default function StudentServices() {
 
                       <div className="mt-3">
                         <label className="block text-xs font-bold text-slate-700 mb-1">หรือระบุ URL รูปภาพโดยตรง</label>
-                        <input type="url" value={jsonModalState.data.img || ''} onChange={e => setJsonModalState(prev => ({ ...prev, data: { ...prev.data, img: e.target.value } }))} className="w-full mt-1 p-2.5 border border-slate-200 rounded-xl text-sm bg-white" />
+                        <input type="text" value={jsonModalState.data.img || ''} onChange={e => setJsonModalState(prev => ({ ...prev, data: { ...prev.data, img: e.target.value } }))} className="w-full mt-1 p-2.5 border border-slate-200 rounded-xl text-sm bg-white" />
                       </div>
                     </div>
                   </>
