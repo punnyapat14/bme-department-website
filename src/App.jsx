@@ -1,5 +1,5 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
-import { AuroraBackground, SectionBanner, ScrollToTopButton } from './components/ThemeElements';
+import { ScrollToTopButton } from './components/ThemeElements';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { LanguageProvider } from './contexts/LanguageContext';
 import Navbar from './components/Navbar';
@@ -44,7 +44,7 @@ import bmeLogoBar from './assets/BME_WebBar.png';
 // คอมโพเนนต์สำหรับป้องกันการเข้าถึงหน้า หากยังไม่ได้ล็อกอิน
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
-  if (loading) return null; // หรือสามารถใส่ Loading Spinner ตรงนี้ได้
+  if (loading) return null;
   if (!user) return <Navigate to="/login" replace />;
   return children;
 };
@@ -54,16 +54,14 @@ export default function App() {
     <AuthProvider>
       <LanguageProvider>
         <Router>
-          {/* เพิ่ม overflow-x-hidden ป้องกันหน้าเว็บเลื่อนซ้ายขวาในมือถือ */}
+          {/* ป้องกันหน้าเว็บเลื่อนซ้ายขวาในมือถือ */}
           <div className="min-h-screen bg-[#fdfcff] text-slate-800 font-sans flex flex-col relative overflow-x-hidden">
             
             {/* Navbar เป็น Fixed อยู่ด้านบน */}
             <Navbar />
             
-            {/* 📌 จุดสำคัญ: ควบคุม Responsive ของทุกหน้าเว็บไว้ที่นี่ที่เดียว */}
-            {/* ดันเนื้อหาลงมาด้วย pt-32 lg:pt-40 เผื่อพื้นที่ให้ Navbar แบบ 2 ชั้น */}
-            <main className="flex-grow w-full pt-32 lg:pt-40 pb-16 overflow-hidden">
-              <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"></div>
+            {/* 📌 ปรับ pt-20 บนมือถือ (ให้พอดีกับ Navbar 1 ชั้น) และ lg:pt-36 บนจอคอม (Navbar 2 ชั้น) */}
+            <main className="flex-grow w-full pt-20 lg:pt-36 pb-16 overflow-x-clip">
               <Routes>
                 <Route path="/" element={<Home />} />
                 
@@ -133,17 +131,15 @@ export default function App() {
             </main>
 
             {/* ---------------- Footer Section ---------------- */}
-            <footer className="bg-white border-t border-slate-200 pt-16 pb-8 relative z-10 mt-auto shadow-[0_-4px_20px_rgba(0,0,0,0.02)]">
-              {/* แถบสีตกแต่งด้านบน Footer */}
+            <footer className="bg-white border-t border-slate-200 pt-14 sm:pt-16 pb-8 relative z-10 mt-auto shadow-[0_-4px_20px_rgba(0,0,0,0.02)]">
               <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-rose-600 via-purple-700 to-slate-900"></div>
 
-              {/* คุมความกว้าง Footer ให้ตรงกับ Main Layout */}
               <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 mb-12">
 
                   {/* คอลัมน์ 1: โลโก้ และ About */}
                   <div className="lg:col-span-4">
-                    <img src={bmeLogoBar} alt="BME Alumni Logo" className="h-12 w-auto mb-6" />
+                    <img src={bmeLogoBar} alt="BME Alumni Logo" className="h-11 sm:h-12 w-auto mb-5" />
                     <h3 className="text-xl font-extrabold text-slate-900 mb-3">
                       BME KMUTNB
                     </h3>
@@ -151,7 +147,6 @@ export default function App() {
                       เว็บไซต์บริการข้อมูลข่าวสาร สาขาวิชาวิศวกรรมชีวการแพทย์ มหาวิทยาลัยเทคโนโลยีพระจอมเกล้าพระนครเหนือ
                     </p>
 
-                    {/* Social Media Icons */}
                     <div className="flex gap-3">
                       <a href="https://www.facebook.com/search/top?q=bme.kmutnb" target="_blank" rel="noreferrer" aria-label="Facebook" className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 hover:bg-[#1877F2] hover:text-white transition-all shadow-sm">
                         <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z"></path></svg>
@@ -190,7 +185,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* คอลัมน์ 3: ผังเว็บไซต์ (Site Map) จัดเรียงเป็น 2 คอลัมน์ย่อยเพื่อประหยัดพื้นที่ */}
+                  {/* คอลัมน์ 3: ผังเว็บไซต์ */}
                   <div className="lg:col-span-4">
                     <h3 className="text-lg font-extrabold text-slate-900 mb-6 border-l-4 border-rose-500 pl-3">
                       ผังเว็บไซต์
