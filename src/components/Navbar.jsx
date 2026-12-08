@@ -8,11 +8,13 @@ export default function Navbar() {
   const { user, role, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const { language, changeLanguage } = useLanguage();
+  const { language } = useLanguage();
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [openSubMenu, setOpenSubMenu] = useState(null);
   const [isScrolled, setIsScrolled] = useState(false);
+
+  const CAMPUS_MAP_URL = 'https://sutiporn03082547-eng.github.io/kmutnb-3d-map/';
 
   // ปิดเมนูอัตโนมัติเมื่อเปลี่ยนหน้า
   useEffect(() => {
@@ -97,7 +99,6 @@ export default function Navbar() {
       shop: 'ร้านค้าสาขาวิชา',
       contact: 'ติดต่อเรา',
       login: 'เข้าสู่ระบบ',
-      register: 'ลงทะเบียนศิษย์เก่า',
       logout: 'ออกจากระบบ',
       profile: 'โปรไฟล์',
       studyPlan: 'แผนการเรียน',
@@ -109,11 +110,11 @@ export default function Navbar() {
       songs: 'บทเพลง',
       academicCalendar: 'ปฏิทินการศึกษา',
       webServices: 'เว็บไซต์และการบริการ',
+      campusMap: 'แผนที่มหาวิทยาลัย 3D',
       alumniSystem: 'ระบบข้อมูลศิษย์เก่า',
       alumniRelations: 'ศิษย์เก่าสัมพันธ์',
       admission: 'สมัครเรียน',
       adminPanel: 'จัดการระบบ',
-      languageLabel: 'เลือกภาษา',
       menuTitle: 'เมนูหลัก'
     },
     en: {
@@ -125,7 +126,6 @@ export default function Navbar() {
       shop: 'Shop',
       contact: 'Contact Us',
       login: 'Login',
-      register: 'Register',
       logout: 'Logout',
       profile: 'Profile',
       studyPlan: 'Study Plan',
@@ -137,11 +137,11 @@ export default function Navbar() {
       songs: 'Songs',
       academicCalendar: 'Academic Calendar',
       webServices: 'Websites & Services',
+      campusMap: 'KMUTNB 3D Map',
       alumniSystem: 'Alumni Database',
       alumniRelations: 'Alumni Relations',
       admission: 'Admission',
       adminPanel: 'Admin',
-      languageLabel: 'Language',
       menuTitle: 'Navigation'
     },
     zh: {
@@ -153,7 +153,6 @@ export default function Navbar() {
       shop: '商店',
       contact: '联系我们',
       login: '登录',
-      register: '注册',
       logout: '登出',
       profile: '个人资料',
       studyPlan: '学习计划',
@@ -165,11 +164,11 @@ export default function Navbar() {
       songs: '歌曲',
       academicCalendar: '校历',
       webServices: '网站与服务',
+      campusMap: '大学3D地图',
       alumniSystem: '校友数据库',
       alumniRelations: '校友关系',
       admission: '入学申请',
       adminPanel: '管理系统',
-      languageLabel: '语言',
       menuTitle: '导航菜单'
     }
   };
@@ -238,7 +237,8 @@ export default function Navbar() {
       ),
       links: [
         { path: '/student-services/calendar', label: t[language].academicCalendar },
-        { path: '/student-services/web', label: t[language].webServices }
+        { path: '/student-services/web', label: t[language].webServices },
+        { href: CAMPUS_MAP_URL, label: t[language].campusMap, external: true }
       ]
     },
     {
@@ -302,7 +302,7 @@ export default function Navbar() {
           isScrolled ? 'shadow-md bg-white/95 backdrop-blur-md' : 'shadow-2xs bg-white'
         }`}
       >
-        {/* ---------------- แถบบน: โลโก้, โซเชียล, ภาษา, ติดต่อเรา, โปรไฟล์/ล็อกอิน ---------------- */}
+        {/* ---------------- แถบบน: โลโก้, โซเชียล, ติดต่อเรา, โปรไฟล์/ล็อกอิน ---------------- */}
         <div className="relative z-50 border-b border-gray-100 lg:border-none">
           <div
             className={`max-w-[1320px] mx-auto px-3.5 sm:px-6 flex justify-between items-center gap-2 transition-all duration-300 ${
@@ -372,28 +372,6 @@ export default function Navbar() {
 
               <div className="hidden lg:block h-6 w-px bg-gray-300" />
 
-              {/* ตัวเลือกภาษา (TH / EN / ZH) - ซ่อนบนจอมือถือแคบมาก (< sm) เพื่อไม่ให้เบียด และไปแสดงใน Sidebar แทน */}
-              <div className="hidden sm:flex items-center gap-1 bg-white border border-gray-200 rounded-xl p-1 shadow-2xs">
-                {['th', 'en', 'zh'].map((lang) => (
-                  <button
-                    key={lang}
-                    type="button"
-                    onClick={() => changeLanguage(lang)}
-                    className={`w-8 sm:w-9 h-7 sm:h-8 flex items-center justify-center rounded-lg cursor-pointer transition-colors ${
-                      language === lang ? 'bg-gray-100 shadow-inner ring-1 ring-gray-200' : 'hover:bg-gray-50'
-                    }`}
-                  >
-                    <img
-                      src={`https://flagcdn.com/w40/${lang === 'en' ? 'us' : lang === 'zh' ? 'cn' : 'th'}.png`}
-                      alt={lang.toUpperCase()}
-                      className="w-5 sm:w-6 h-3.5 sm:h-4 object-cover rounded-[2px] shadow-2xs pointer-events-none"
-                    />
-                  </button>
-                ))}
-              </div>
-
-              <div className="hidden lg:block h-6 w-px bg-gray-300" />
-
               {/* ปุ่มติดต่อเรา (Desktop) */}
               <Link
                 to="/contact"
@@ -406,7 +384,7 @@ export default function Navbar() {
                 {t[language].contact}
               </Link>
 
-              {/* ปุ่มสมาชิก / Admin (Desktop & Tablet) */}
+              {/* ปุ่มเข้าสู่ระบบ / โปรไฟล์ / Admin (Desktop & Tablet) */}
               <div className="hidden sm:flex items-center gap-2">
                 {user && role === 'admin' && (
                   <Link
@@ -434,20 +412,12 @@ export default function Navbar() {
                     </button>
                   </>
                 ) : (
-                  <>
-                    <Link
-                      to="/register"
-                      className="hidden md:inline-block text-xs md:text-sm font-bold text-purple-800 border border-purple-300 bg-white px-3.5 py-2 rounded-xl hover:bg-purple-50 transition whitespace-nowrap"
-                    >
-                      {t[language].register}
-                    </Link>
-                    <Link
-                      to="/login"
-                      className="text-xs md:text-sm font-bold bg-[#1e2430] text-white px-4 py-2 rounded-xl hover:bg-purple-800 transition shadow-2xs whitespace-nowrap"
-                    >
-                      {t[language].login}
-                    </Link>
-                  </>
+                  <Link
+                    to="/login"
+                    className="text-xs md:text-sm font-bold bg-[#1e2430] text-white px-4 py-2 rounded-xl hover:bg-purple-800 transition shadow-2xs whitespace-nowrap"
+                  >
+                    {t[language].login}
+                  </Link>
                 )}
               </div>
 
@@ -550,6 +520,17 @@ export default function Navbar() {
                     >
                       {t[language].webServices}
                     </Link>
+                    <a
+                      href={CAMPUS_MAP_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center justify-between w-full px-5 py-2.5 text-gray-200 hover:bg-purple-900 hover:text-white text-sm font-medium transition-colors"
+                    >
+                      <span>{t[language].campusMap}</span>
+                      <svg className="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                      </svg>
+                    </a>
                   </div>
                 </div>
               </div>
@@ -662,36 +643,6 @@ export default function Navbar() {
                 </svg>
               </button>
             </div>
-
-            {/* แถบเปลี่ยนภาษาใน Sidebar (TH / EN / ZH) */}
-            <div className="relative z-10 mt-3.5 pt-3 border-t border-white/15 flex items-center justify-between">
-              <span className="text-[11px] font-bold text-purple-100">{t[language].languageLabel}</span>
-              <div className="flex items-center gap-1 bg-black/25 p-1 rounded-lg">
-                {[
-                  { code: 'th', label: 'TH', flag: 'th' },
-                  { code: 'en', label: 'EN', flag: 'us' },
-                  { code: 'zh', label: 'ZH', flag: 'cn' }
-                ].map((item) => (
-                  <button
-                    key={item.code}
-                    type="button"
-                    onClick={() => changeLanguage(item.code)}
-                    className={`px-2 py-1 rounded-md text-[11px] font-extrabold flex items-center gap-1 transition-all cursor-pointer ${
-                      language === item.code
-                        ? 'bg-white text-purple-950 shadow-2xs'
-                        : 'text-white/80 hover:text-white'
-                    }`}
-                  >
-                    <img
-                      src={`https://flagcdn.com/w40/${item.flag}.png`}
-                      alt={item.label}
-                      className="w-4 h-2.5 object-cover rounded-[1px]"
-                    />
-                    <span>{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
 
           {/* 2. รายการเมนูหลักแบบเลื่อนได้ (Scrollable Navigation) */}
@@ -764,6 +715,24 @@ export default function Navbar() {
                   {isExpanded && (
                     <div className="ml-5 pl-3 pr-1 py-1 space-y-1 border-l-2 border-purple-300/80">
                       {item.links.map((sub) => {
+                        if (sub.external) {
+                          return (
+                            <a
+                              key={sub.href}
+                              href={sub.href}
+                              target="_blank"
+                              rel="noreferrer"
+                              onClick={() => setIsMobileMenuOpen(false)}
+                              className="flex items-center justify-between px-3 py-2 rounded-lg text-[13px] text-slate-600 font-semibold hover:bg-purple-50 hover:text-purple-800 transition-colors"
+                            >
+                              <span>{sub.label}</span>
+                              <svg className="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                              </svg>
+                            </a>
+                          );
+                        }
+
                         const subActive = location.pathname === sub.path;
                         return (
                           <Link
@@ -853,40 +822,30 @@ export default function Navbar() {
             </div>
 
             {/* ปุ่มจัดการบัญชี */}
-            <div className="grid grid-cols-2 gap-2">
-              {user ? (
-                <>
-                  <Link
-                    to="/profile"
-                    className="text-center text-xs font-extrabold text-purple-900 bg-white border border-purple-300 py-2.5 rounded-xl hover:bg-purple-50 transition-colors"
-                  >
-                    {t[language].profile}
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="text-center text-xs font-extrabold bg-[#1e2430] text-white py-2.5 rounded-xl hover:bg-red-600 transition-colors cursor-pointer"
-                  >
-                    {t[language].logout}
-                  </button>
-                </>
-              ) : (
-                <>
-                  <Link
-                    to="/register"
-                    className="text-center text-xs font-extrabold text-purple-900 bg-white border border-purple-300 py-2.5 rounded-xl hover:bg-purple-50 transition-colors"
-                  >
-                    {t[language].register}
-                  </Link>
-                  <Link
-                    to="/login"
-                    className="text-center text-xs font-extrabold bg-gradient-to-r from-purple-900 to-indigo-900 text-white py-2.5 rounded-xl hover:opacity-95 shadow-2xs transition-all"
-                  >
-                    {t[language].login}
-                  </Link>
-                </>
-              )}
-            </div>
+            {user ? (
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  to="/profile"
+                  className="text-center text-xs font-extrabold text-purple-900 bg-white border border-purple-300 py-2.5 rounded-xl hover:bg-purple-50 transition-colors"
+                >
+                  {t[language].profile}
+                </Link>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="text-center text-xs font-extrabold bg-[#1e2430] text-white py-2.5 rounded-xl hover:bg-red-600 transition-colors cursor-pointer"
+                >
+                  {t[language].logout}
+                </button>
+              </div>
+            ) : (
+              <Link
+                to="/login"
+                className="block w-full text-center text-xs font-extrabold bg-gradient-to-r from-purple-900 to-indigo-900 text-white py-2.5 rounded-xl hover:opacity-95 shadow-2xs transition-all"
+              >
+                {t[language].login}
+              </Link>
+            )}
           </div>
         </aside>
       </div>
