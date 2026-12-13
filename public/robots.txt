@@ -1,0 +1,3 @@
+﻿User-agent: *
+Allow: /
+Sitemap: https://bme-kmutnb-web.netlify.app/sitemap.xml

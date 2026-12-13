@@ -9,9 +9,16 @@ import { supabase } from '../supabaseClient';
 // ==========================================
 const QUICK_NAV_SECTIONS = [
   { id: 'sec-shop-info', label: 'รายละเอียดร้านค้า' },
-  { id: 'sec-shop-products', label: 'รายการสินค้า' },
+  { id: 'sec-shop-products', label: 'รายการสินค้าสาขา' },
+  { id: 'sec-shop-external', label: 'สินค้านอกเหนือร้านค้าสาขา' },
   { id: 'sec-shop-contact', label: 'วิธีสั่งซื้อและติดต่อ' }
 ];
+
+const STATUS_SORT_ORDER = {
+  open: 1,
+  upcoming: 2,
+  closed: 3
+};
 
 const PRODUCT_STATUS_META = {
   open: {
@@ -61,12 +68,34 @@ const CAT_STYLE = {
     grad: 'from-teal-400 to-emerald-300',
     chip: 'bg-teal-50 text-teal-700 border-teal-200'
   },
+  'เครื่องแต่งกายนักศึกษา': {
+    emoji: '👔',
+    grad: 'from-amber-400 to-orange-300',
+    chip: 'bg-amber-50 text-amber-700 border-amber-200'
+  },
+  'หนังสือ & ชีทเรียน': {
+    emoji: '📚',
+    grad: 'from-sky-400 to-indigo-400',
+    chip: 'bg-sky-50 text-sky-700 border-sky-200'
+  },
+  'เสื้อช็อปคณะฯ': {
+    emoji: '🥼',
+    grad: 'from-rose-400 to-pink-400',
+    chip: 'bg-rose-50 text-rose-700 border-rose-200'
+  },
+  'ของใช้จำเป็น': {
+    emoji: '🎒',
+    grad: 'from-teal-400 to-emerald-400',
+    chip: 'bg-teal-50 text-teal-700 border-teal-200'
+  },
   'อื่นๆ': {
     emoji: '✨',
     grad: 'from-sky-400 to-blue-300',
     chip: 'bg-sky-50 text-sky-700 border-sky-200'
   }
 };
+
+const DEFAULT_EXTERNAL_CATEGORIES = ['เครื่องแต่งกายนักศึกษา', 'หนังสือ & ชีทเรียน', 'เสื้อช็อปคณะฯ', 'ของใช้จำเป็น', 'อื่นๆ'];
 
 const SOCIAL_TONES = [
   { label: '📘 Facebook (สีน้ำเงิน)', value: 'bg-[#1877F2]' },
@@ -76,15 +105,18 @@ const SOCIAL_TONES = [
   { label: '🌐 Website (สีเทา)', value: 'bg-slate-700' }
 ];
 
-const BADGES = ['', 'ใหม่', 'ขายดี', 'พรีออเดอร์', 'จำนวนจำกัด'];
+const BADGES = ['', 'ใหม่', 'ขายดี', 'พรีออเดอร์', 'จำนวนจำกัด', 'แนะนำ'];
 
 const EMPTY_PRODUCT_FORM = {
   id: '',
+  product_type: 'department',
   name: '',
   price: '',
   category: '',
+  seller_name: '',
   sale_period: '',
   status: 'open',
+  display_order: '',
   badge: '',
   description: '',
   image_url: '',
@@ -96,7 +128,6 @@ const EMPTY_PRODUCT_FORM = {
 // 📌 Components ปุ่มจัดการ UI (แอดมิน)
 // ==========================================
 
-// ⚪🔴 ปุ่ม แก้ไข / ลบ บนตัวการ์ดต่างๆ
 const ActionButtons = ({ onEdit, onDelete, positionClass = 'absolute top-3 right-3', hideDelete = false }) => (
   <div className={`${positionClass} flex items-center gap-1.5 z-30`}>
     {onEdit && (
@@ -144,7 +175,6 @@ const ActionButtons = ({ onEdit, onDelete, positionClass = 'absolute top-3 right
   </div>
 );
 
-// ⚪ ปุ่มแก้ไขระดับส่วน / แบนเนอร์
 const BannerEditButton = ({ onClick, title = 'แก้ไข', label = '' }) => (
   <button
     type="button"
@@ -164,7 +194,6 @@ const BannerEditButton = ({ onClick, title = 'แก้ไข', label = '' }) =>
   </button>
 );
 
-// ⚫ ปุ่มเพิ่มข้อมูล
 const AddButton = ({ onClick, text }) => (
   <button
     type="button"
@@ -178,7 +207,6 @@ const AddButton = ({ onClick, text }) => (
   </button>
 );
 
-// 📌 ฟังก์ชันดึงไอคอน Social Media
 const getSocialIcon = (label) => {
   const lower = String(label).toLowerCase();
   if (lower.includes('facebook') || lower.includes('fb')) {
@@ -236,6 +264,30 @@ const formatImageUrl = (url) => {
   return trimmed;
 };
 
+// จัดเรียงลำดับสินค้าตามสถานะ: เปิดการขาย -> เร็วๆ นี้ -> ปิดการขาย
+// จากนั้นเรียงตามลำดับการแสดง (display_order น้อยไปมาก) ของแต่ละสถานะ
+const sortProductsByStatus = (items) => {
+  return [...items].sort((a, b) => {
+    const rankA = STATUS_SORT_ORDER[a.status] ?? 99;
+    const rankB = STATUS_SORT_ORDER[b.status] ?? 99;
+    if (rankA !== rankB) return rankA - rankB;
+
+    const orderA =
+      a.display_order !== null && a.display_order !== undefined && a.display_order !== ''
+        ? Number(a.display_order)
+        : Number.MAX_SAFE_INTEGER;
+    const orderB =
+      b.display_order !== null && b.display_order !== undefined && b.display_order !== ''
+        ? Number(b.display_order)
+        : Number.MAX_SAFE_INTEGER;
+    if (orderA !== orderB) return orderA - orderB;
+
+    const timeA = a.created_at ? new Date(a.created_at).getTime() : 0;
+    const timeB = b.created_at ? new Date(b.created_at).getTime() : 0;
+    return timeB - timeA;
+  });
+};
+
 // รองรับขนาด 1080 x 1350 px (อัตราส่วน 4:5)
 const ProductVisual = ({ product, className = 'aspect-[4/5]' }) => {
   const style = CAT_STYLE[product.category] || CAT_STYLE['อื่นๆ'];
@@ -272,15 +324,23 @@ export default function Shop() {
     page_title: 'BME Store & Merchandise',
     page_subtitle: 'สินค้าที่ระลึกและของใช้ประจำสาขาวิชาวิศวกรรมชีวการแพทย์ มจพ.',
     categories: ['เสื้อ & แฟชั่น', 'แก้ว & ขวดน้ำ', 'เครื่องเขียน', 'ของที่ระลึก', 'อื่นๆ'],
+    external_categories: DEFAULT_EXTERNAL_CATEGORIES,
     order_steps: [],
     social_links: []
   });
   const [loading, setLoading] = useState(true);
+
+  // ค้นหาและตัวกรองสำหรับสินค้าสาขาวิชา
   const [search, setSearch] = useState('');
   const [activeCat, setActiveCat] = useState('ทั้งหมด');
+
+  // ค้นหาและตัวกรองสำหรับสินค้านอกเหนือร้านค้าสาขาวิชา
+  const [externalSearch, setExternalSearch] = useState('');
+  const [activeExternalCat, setActiveExternalCat] = useState('ทั้งหมด');
+
   const [activeNav, setActiveNav] = useState('sec-shop-info');
 
-  // ⚙️ States สำหรับ Admin
+  // ⚙️ States สำหรับ Admin (ใช้ฟอร์มเดียวกันทั้งสินค้าสาขาและสินค้าภายนอก)
   const [showProductForm, setShowProductForm] = useState(false);
   const [productForm, setProductForm] = useState(EMPTY_PRODUCT_FORM);
   const [uploadFile, setUploadFile] = useState(null);
@@ -295,7 +355,6 @@ export default function Shop() {
   const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // สร้างและล้าง ObjectURL สำหรับพรีวิวรูปขนาด 1080x1350
   useEffect(() => {
     if (!uploadFile) {
       setUploadPreviewUrl('');
@@ -306,7 +365,6 @@ export default function Shop() {
     return () => URL.revokeObjectURL(objectUrl);
   }, [uploadFile]);
 
-  // 🔒 ตรวจสอบสิทธิ์แบบครอบคลุม
   const canManageShop = useMemo(() => {
     if (!user) return false;
     const role = String(user.role || '').toLowerCase();
@@ -322,7 +380,6 @@ export default function Shop() {
     );
   }, [user]);
 
-  // 📌 ตรวจจับตำแหน่ง Scroll เพื่อไฮไลต์ปุ่ม Quick Jump Navigation
   useEffect(() => {
     const handleScroll = () => {
       const scrollPosition = window.scrollY + 170;
@@ -357,7 +414,16 @@ export default function Shop() {
     setLoading(true);
     try {
       const { data: settingsData } = await supabase.from('shop_settings').select('*').eq('id', 1).single();
-      if (settingsData) setSettings(settingsData);
+      if (settingsData) {
+        setSettings((prev) => ({
+          ...prev,
+          ...settingsData,
+          external_categories:
+            Array.isArray(settingsData.external_categories) && settingsData.external_categories.length > 0
+              ? settingsData.external_categories
+              : DEFAULT_EXTERNAL_CATEGORIES
+        }));
+      }
 
       const { data: productsData } = await supabase
         .from('shop_products')
@@ -371,8 +437,20 @@ export default function Shop() {
     }
   };
 
-  const visibleProducts = useMemo(() => {
-    return products.filter((p) => {
+  // รายการสินค้าสาขาวิชา
+  const departmentProducts = useMemo(
+    () => products.filter((p) => (p.product_type || 'department') === 'department'),
+    [products]
+  );
+
+  // รายการสินค้านอกเหนือร้านค้าสาขาวิชา
+  const externalProducts = useMemo(
+    () => products.filter((p) => p.product_type === 'external'),
+    [products]
+  );
+
+  const visibleDepartmentProducts = useMemo(() => {
+    const filtered = departmentProducts.filter((p) => {
       if (!canManageShop && !p.is_visible) return false;
       const matchCat = activeCat === 'ทั้งหมด' || p.category === activeCat;
       const q = search.trim().toLowerCase();
@@ -382,37 +460,73 @@ export default function Shop() {
         String(p.description || '').toLowerCase().includes(q);
       return matchCat && matchSearch;
     });
-  }, [products, canManageShop, activeCat, search]);
+
+    return sortProductsByStatus(filtered);
+  }, [departmentProducts, canManageShop, activeCat, search]);
+
+  const visibleExternalProducts = useMemo(() => {
+    const filtered = externalProducts.filter((p) => {
+      if (!canManageShop && !p.is_visible) return false;
+      const matchCat = activeExternalCat === 'ทั้งหมด' || p.category === activeExternalCat;
+      const q = externalSearch.trim().toLowerCase();
+      const matchSearch =
+        !q ||
+        String(p.name || '').toLowerCase().includes(q) ||
+        String(p.description || '').toLowerCase().includes(q) ||
+        String(p.seller_name || '').toLowerCase().includes(q);
+      return matchCat && matchSearch;
+    });
+
+    return sortProductsByStatus(filtered);
+  }, [externalProducts, canManageShop, activeExternalCat, externalSearch]);
 
   const stats = useMemo(
     () => ({
-      total: products.length,
-      open: products.filter((p) => p.status === 'open').length,
-      upcoming: products.filter((p) => p.status === 'upcoming').length,
-      closed: products.filter((p) => p.status === 'closed').length
+      total: departmentProducts.length,
+      open: departmentProducts.filter((p) => p.status === 'open').length,
+      upcoming: departmentProducts.filter((p) => p.status === 'upcoming').length,
+      external: externalProducts.length
     }),
-    [products]
+    [departmentProducts, externalProducts]
   );
 
   // ==========================================
-  // 📌 ฟังก์ชันจัดการสินค้า (แอดมิน)
+  // 📌 ฟังก์ชันจัดการสินค้า (ใช้ร่วมกันทั้งสินค้าสาขาและสินค้าภายนอก)
   // ==========================================
-  const openCreateProduct = () => {
+  const openCreateProduct = (type = 'department') => {
     setUploadFile(null);
-    setProductForm({ ...EMPTY_PRODUCT_FORM, category: settings.categories?.[0] || 'อื่นๆ' });
+    const defaultCat =
+      type === 'external'
+        ? (settings.external_categories || DEFAULT_EXTERNAL_CATEGORIES)[0] || 'อื่นๆ'
+        : settings.categories?.[0] || 'อื่นๆ';
+
+    setProductForm({
+      ...EMPTY_PRODUCT_FORM,
+      product_type: type,
+      category: defaultCat
+    });
     setFormError('');
     setShowProductForm(true);
   };
 
   const openEditProduct = (p) => {
     setUploadFile(null);
+    const type = p.product_type || 'department';
+    const defaultCat =
+      type === 'external'
+        ? (settings.external_categories || DEFAULT_EXTERNAL_CATEGORIES)[0] || 'อื่นๆ'
+        : settings.categories?.[0] || 'อื่นๆ';
+
     setProductForm({
       id: p.id,
+      product_type: type,
       name: p.name || '',
-      price: String(p.price ?? ''),
-      category: p.category || settings.categories?.[0] || 'อื่นๆ',
+      price: p.price !== null && p.price !== undefined ? String(p.price) : '',
+      category: p.category || defaultCat,
+      seller_name: p.seller_name || '',
       sale_period: p.sale_period || '',
       status: p.status || 'open',
+      display_order: p.display_order !== null && p.display_order !== undefined ? String(p.display_order) : '',
       badge: p.badge || '',
       description: p.description || '',
       image_url: p.image_url || '',
@@ -442,7 +556,13 @@ export default function Shop() {
     e.preventDefault();
     if (!canManageShop) return;
     if (!productForm.name.trim()) return setFormError('กรุณากรอกชื่อสินค้า');
-    if (productForm.price === '' || Number(productForm.price) < 0) return setFormError('กรุณากรอกราคาให้ถูกต้อง');
+
+    // สินค้าสาขาบังคับกรอกราคา ส่วนสินค้าภายนอกเว้นว่างได้หากราคาไม่แน่นอน
+    if (productForm.product_type === 'department') {
+      if (productForm.price === '' || Number(productForm.price) < 0) {
+        return setFormError('กรุณากรอกราคาให้ถูกต้อง');
+      }
+    }
 
     setSubmitting(true);
     try {
@@ -453,11 +573,14 @@ export default function Shop() {
       }
 
       const payload = {
+        product_type: productForm.product_type || 'department',
         name: productForm.name.trim(),
-        price: Number(productForm.price),
+        price: productForm.price !== '' ? Number(productForm.price) : null,
         category: productForm.category,
+        seller_name: productForm.seller_name.trim(),
         sale_period: productForm.sale_period.trim(),
         status: productForm.status,
+        display_order: productForm.display_order !== '' ? Number(productForm.display_order) : null,
         badge: productForm.badge,
         description: productForm.description.trim(),
         image_url: finalImgUrl.trim(),
@@ -466,14 +589,16 @@ export default function Shop() {
       };
 
       if (productForm.id) {
-        await supabase.from('shop_products').update(payload).eq('id', productForm.id);
+        const { error } = await supabase.from('shop_products').update(payload).eq('id', productForm.id);
+        if (error) throw error;
       } else {
-        await supabase.from('shop_products').insert([payload]);
+        const { error } = await supabase.from('shop_products').insert([payload]);
+        if (error) throw error;
       }
       setShowProductForm(false);
       fetchShopData();
     } catch (err) {
-      setFormError('เกิดข้อผิดพลาดในการบันทึกข้อมูล');
+      setFormError('เกิดข้อผิดพลาดในการบันทึกข้อมูล (ตรวจสอบคอลัมน์ product_type, seller_name และ display_order ในฐานข้อมูล)');
     } finally {
       setSubmitting(false);
     }
@@ -481,12 +606,12 @@ export default function Shop() {
 
   const deleteProduct = async (id, name) => {
     if (!canManageShop) return;
-    if (!window.confirm(`ยืนยันการลบทิ้งสินค้า: "${name}" ?\nข้อมูลจะหายไปจากระบบถาวร`)) return;
+    if (!window.confirm(`ยืนยันการลบทิ้งรายการ: "${name}" ?\nข้อมูลจะหายไปจากระบบถาวร`)) return;
     try {
       await supabase.from('shop_products').delete().eq('id', id);
       fetchShopData();
     } catch (err) {
-      alert('ไม่สามารถลบสินค้าได้');
+      alert('ไม่สามารถลบรายการได้');
     }
   };
 
@@ -499,6 +624,7 @@ export default function Shop() {
       page_title: settings.page_title,
       page_subtitle: settings.page_subtitle,
       categoriesText: (settings.categories || []).join(', '),
+      externalCategoriesText: (settings.external_categories || DEFAULT_EXTERNAL_CATEGORIES).join(', '),
       orderStepsText: (settings.order_steps || []).join('\n')
     });
     setFormError('');
@@ -510,33 +636,45 @@ export default function Shop() {
     if (!canManageShop) return;
     setSubmitting(true);
     try {
-      const catsArray = settingsForm.categoriesText
-        .split(',')
-        .map((c) => c.trim())
-        .filter(Boolean);
-      const stepsArray = settingsForm.orderStepsText
-        .split('\n')
-        .map((s) => s.trim())
-        .filter(Boolean);
+      let payload = {};
 
-      const payload = {
-        page_title: settingsForm.page_title,
-        page_subtitle: settingsForm.page_subtitle,
-        categories: catsArray,
-        order_steps: stepsArray
-      };
+      if (settingsModalType === 'header') {
+        payload = {
+          page_title: settingsForm.page_title,
+          page_subtitle: settingsForm.page_subtitle
+        };
+      } else if (settingsModalType === 'categories') {
+        const catsArray = settingsForm.categoriesText
+          .split(',')
+          .map((c) => c.trim())
+          .filter(Boolean);
+        payload = { categories: catsArray };
+      } else if (settingsModalType === 'external_categories') {
+        const extCatsArray = settingsForm.externalCategoriesText
+          .split(',')
+          .map((c) => c.trim())
+          .filter(Boolean);
+        payload = { external_categories: extCatsArray };
+      } else if (settingsModalType === 'steps') {
+        const stepsArray = settingsForm.orderStepsText
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        payload = { order_steps: stepsArray };
+      }
 
-      await supabase.from('shop_settings').update(payload).eq('id', 1);
+      const { error } = await supabase.from('shop_settings').update(payload).eq('id', 1);
+      if (error) throw error;
+
       setShowSettingsForm(false);
       fetchShopData();
     } catch (err) {
-      setFormError('เกิดข้อผิดพลาดในการบันทึกการตั้งค่า');
+      setFormError('เกิดข้อผิดพลาดในการบันทึกการตั้งค่า (ตรวจสอบคอลัมน์ external_categories ในตาราง shop_settings)');
     } finally {
       setSubmitting(false);
     }
   };
 
-  // จัดการ JSON (โซเชียลมีเดีย)
   const openJsonModal = (index = -1) => {
     let initialData = { label: '', value: '', href: '', tone: 'bg-[#1877F2]' };
     if (index >= 0 && settings.social_links?.[index]) {
@@ -576,6 +714,140 @@ export default function Shop() {
     }
   };
 
+  // ฟังก์ชันเรนเดอร์การ์ดสินค้า (ใช้ร่วมกันทั้งสินค้าสาขาและสินค้านอกเหนือร้านค้าสาขา)
+  const renderProductCard = (p, isExternal = false) => {
+    const style = CAT_STYLE[p.category] || CAT_STYLE['อื่นๆ'];
+    const statusInfo = PRODUCT_STATUS_META[p.status] || PRODUCT_STATUS_META.open;
+    const isOpen = p.status === 'open';
+    const hasPrice = p.price !== null && p.price !== undefined && p.price !== '';
+    const hasOrder = p.display_order !== null && p.display_order !== undefined && p.display_order !== '';
+
+    return (
+      <motion.div
+        key={p.id}
+        layout
+        whileHover={{ y: -5 }}
+        className={`relative rounded-2xl sm:rounded-[2rem] bg-white border border-slate-200/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden flex flex-col ${
+          !p.is_visible ? 'opacity-60 grayscale-[30%]' : ''
+        }`}
+      >
+        {canManageShop && (
+          <ActionButtons
+            onEdit={() => openEditProduct(p)}
+            onDelete={() => deleteProduct(p.id, p.name)}
+            positionClass="absolute top-3 right-3"
+          />
+        )}
+
+        <div className="relative">
+          <ProductVisual product={p} />
+          {p.badge && (
+            <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-white/95 text-[11px] font-black text-rose-600 shadow-xs">
+              {p.badge}
+            </span>
+          )}
+          {!canManageShop && (
+            <span
+              className={`absolute top-3 right-3 px-3 py-1 rounded-full text-[11px] font-extrabold shadow-xs ${statusInfo.badgeTone}`}
+            >
+              {statusInfo.cardBadge}
+            </span>
+          )}
+        </div>
+
+        <div className="p-4 sm:p-5 flex flex-col flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+            <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${style.chip}`}>
+              {p.category}
+            </span>
+            <div className="flex items-center gap-1 flex-wrap">
+              {canManageShop && hasOrder && (
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border bg-purple-50 text-purple-700 border-purple-200">
+                  ลำดับ #{p.display_order}
+                </span>
+              )}
+              {canManageShop && (
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${statusInfo.adminTone}`}>
+                  {statusInfo.adminBadge}
+                </span>
+              )}
+              {!p.is_visible && (
+                <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+                  ซ่อนจากเว็บ
+                </span>
+              )}
+            </div>
+          </div>
+
+          <h3 className="text-base sm:text-lg font-black text-slate-800 leading-snug mb-1.5">{p.name}</h3>
+          <p className="text-xs text-slate-500 font-medium leading-relaxed line-clamp-3 mb-3">{p.description}</p>
+
+          {/* แสดงแหล่งจัดซื้อ / ผู้จำหน่าย (สำหรับสินค้านอกเหนือร้านค้าสาขา) */}
+          {p.seller_name && (
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-purple-800 bg-purple-50/80 px-3 py-1.5 rounded-xl mb-2 border border-purple-100">
+              <span className="truncate">📍 แหล่งซื้อ: {p.seller_name}</span>
+            </div>
+          )}
+
+          {p.sale_period && (
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 bg-slate-50 px-3 py-1.5 rounded-xl mb-4 border border-slate-100">
+              <span className="truncate">🗓️ {p.sale_period}</span>
+            </div>
+          )}
+
+          <div className="mt-auto pt-1">
+            {hasPrice && (
+              <div className="flex items-end justify-between mb-3">
+                <p className="text-xl sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-rose-500">
+                  {formatPrice(p.price)}
+                </p>
+              </div>
+            )}
+
+            {isOpen && p.buy_url ? (
+              <a
+                href={p.buy_url}
+                target="_blank"
+                rel="noreferrer"
+                className="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-purple-600 to-rose-500 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center justify-center gap-1.5"
+              >
+                <span>{isExternal ? 'ไปยังช่องทางสั่งซื้อ / ประชาสัมพันธ์' : 'ไปที่หน้าสั่งซื้อสินค้า'}</span>
+                {isExternal && (
+                  <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2.2"
+                      d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
+                    />
+                  </svg>
+                )}
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled
+                className={`w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold cursor-not-allowed ${
+                  p.status === 'upcoming'
+                    ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                    : isExternal && isOpen
+                    ? 'bg-slate-100 text-slate-600 border border-slate-200'
+                    : 'bg-slate-300 text-white'
+                }`}
+              >
+                {isExternal && isOpen && !p.buy_url
+                  ? p.seller_name
+                    ? `ซื้อได้ที่ ${p.seller_name}`
+                    : 'ติดต่อซื้อได้ตามรายละเอียด'
+                  : statusInfo.disabledBtnText}
+              </button>
+            )}
+          </div>
+        </div>
+      </motion.div>
+    );
+  };
+
   const bentoGlass =
     'rounded-3xl sm:rounded-[2.25rem] bg-white/90 backdrop-blur-2xl shadow-[0_8px_30px_rgba(15,23,42,0.04)] border border-slate-200/70 relative overflow-hidden';
   const inputClass =
@@ -583,13 +855,18 @@ export default function Shop() {
   const labelClass = 'block text-xs font-bold text-slate-700 mb-1';
 
   const activePreviewUrl = uploadPreviewUrl || formatImageUrl(productForm.image_url);
+  const externalCategoriesList = settings.external_categories || DEFAULT_EXTERNAL_CATEGORIES;
+  const activeModalCategories =
+    productForm.product_type === 'external'
+      ? externalCategoriesList
+      : settings.categories || ['อื่นๆ'];
 
   return (
     <div className="relative font-sans text-slate-900 bg-[#fdfcff] min-h-screen pt-2 sm:pt-4 pb-24 sm:pb-32 overflow-x-clip">
       <AuroraBackground />
 
       <div className="relative z-10 max-w-[1250px] mx-auto px-3 sm:px-5 lg:px-6">
-        {/* ---------------- 📌 Header (กระชับพื้นที่ส่วนหัว + Quick Jump Navigation) ---------------- */}
+        {/* ---------------- 📌 Header ---------------- */}
         <div className="text-center max-w-4xl mx-auto pt-1 sm:pt-2 pb-5 sm:pb-7 relative">
           {canManageShop && (
             <div className="flex justify-center sm:justify-end mb-2">
@@ -648,15 +925,18 @@ export default function Shop() {
                   ข้อมูลทั้งหมดเชื่อมต่อกับระบบฐานข้อมูลเรียลไทม์
                 </p>
               </div>
-              <AddButton onClick={openCreateProduct} text="เพิ่มสินค้าใหม่" />
+              <div className="flex flex-wrap items-center gap-2">
+                <AddButton onClick={() => openCreateProduct('department')} text="เพิ่มสินค้าสาขา" />
+                <AddButton onClick={() => openCreateProduct('external')} text="เพิ่มสินค้าภายนอก" />
+              </div>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mt-4 sm:mt-5">
               {[
-                { label: 'สินค้าทั้งหมด', value: stats.total, tone: 'bg-purple-50 text-purple-700 border-purple-100' },
+                { label: 'สินค้าสาขาทั้งหมด', value: stats.total, tone: 'bg-purple-50 text-purple-700 border-purple-100' },
                 { label: 'กำลังเปิดขาย', value: stats.open, tone: 'bg-emerald-50 text-emerald-700 border-emerald-100' },
                 { label: 'เปิดขายตามกำหนด', value: stats.upcoming, tone: 'bg-amber-50 text-amber-700 border-amber-100' },
-                { label: 'ปิดการขายแล้ว', value: stats.closed, tone: 'bg-rose-50 text-rose-700 border-rose-100' }
+                { label: 'สินค้านอกเหนือสาขา', value: stats.external, tone: 'bg-sky-50 text-sky-700 border-sky-100' }
               ].map((s) => (
                 <div
                   key={s.label}
@@ -739,7 +1019,7 @@ export default function Shop() {
           </div>
         </section>
 
-        {/* ---------------- Section 2: รายการสินค้า ---------------- */}
+        {/* ---------------- Section 2: รายการสินค้าสาขา ---------------- */}
         <section id="sec-shop-products" className="scroll-mt-20">
           <div className={`p-4 sm:p-6 md:p-9 mb-8 sm:mb-10 ${bentoGlass}`}>
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-6 sm:mb-8 relative">
@@ -750,10 +1030,10 @@ export default function Shop() {
                 <div className="flex items-center justify-center sm:justify-end gap-2 shrink-0 w-full sm:w-auto">
                   <BannerEditButton
                     onClick={() => openSettings('categories')}
-                    title="ตั้งค่าหมวดหมู่"
+                    title="ตั้งค่าหมวดหมู่สินค้าสาขา"
                     label="หมวดหมู่"
                   />
-                  <AddButton onClick={openCreateProduct} text="เพิ่มสินค้า" />
+                  <AddButton onClick={() => openCreateProduct('department')} text="เพิ่มสินค้า" />
                 </div>
               )}
             </div>
@@ -772,7 +1052,7 @@ export default function Shop() {
               </div>
               <input
                 type="text"
-                placeholder="ค้นหาสินค้า..."
+                placeholder="ค้นหาสินค้าสาขาวิชา..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full pl-11 sm:pl-12 pr-4 py-3 sm:py-3.5 bg-slate-50/90 focus:bg-white shadow-2xs rounded-full text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-400 text-sm sm:text-base font-medium transition-all border border-slate-200/80"
@@ -799,7 +1079,7 @@ export default function Shop() {
 
             {loading ? (
               <CloudLoader />
-            ) : visibleProducts.length === 0 ? (
+            ) : visibleDepartmentProducts.length === 0 ? (
               <div className="text-center py-14 sm:py-16 bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">
                 <p className="text-4xl sm:text-5xl mb-3">🛍️</p>
                 <p className="text-base sm:text-lg font-black text-slate-800">ไม่มีรายการสินค้า</p>
@@ -807,116 +1087,100 @@ export default function Shop() {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                {visibleProducts.map((p) => {
-                  const style = CAT_STYLE[p.category] || CAT_STYLE['อื่นๆ'];
-                  const statusInfo = PRODUCT_STATUS_META[p.status] || PRODUCT_STATUS_META.open;
-                  const isOpen = p.status === 'open';
-
-                  return (
-                    <motion.div
-                      key={p.id}
-                      layout
-                      whileHover={{ y: -5 }}
-                      className={`relative rounded-2xl sm:rounded-[2rem] bg-white border border-slate-200/80 shadow-[0_4px_20px_rgba(0,0,0,0.03)] overflow-hidden flex flex-col ${
-                        !p.is_visible ? 'opacity-60 grayscale-[30%]' : ''
-                      }`}
-                    >
-                      {canManageShop && (
-                        <ActionButtons
-                          onEdit={() => openEditProduct(p)}
-                          onDelete={() => deleteProduct(p.id, p.name)}
-                          positionClass="absolute top-3 right-3"
-                        />
-                      )}
-
-                      <div className="relative">
-                        <ProductVisual product={p} />
-                        {p.badge && (
-                          <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-white/95 text-[11px] font-black text-rose-600 shadow-xs">
-                            {p.badge}
-                          </span>
-                        )}
-                        {!canManageShop && (
-                          <span
-                            className={`absolute top-3 right-3 px-3 py-1 rounded-full text-[11px] font-extrabold shadow-xs ${statusInfo.badgeTone}`}
-                          >
-                            {statusInfo.cardBadge}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="p-4 sm:p-5 flex flex-col flex-1">
-                        <div className="flex flex-wrap items-center justify-between gap-1.5 mb-2">
-                          <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${style.chip}`}>
-                            {p.category}
-                          </span>
-                          <div className="flex items-center gap-1">
-                            {canManageShop && (
-                              <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${statusInfo.adminTone}`}
-                              >
-                                {statusInfo.adminBadge}
-                              </span>
-                            )}
-                            {!p.is_visible && (
-                              <span className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
-                                ซ่อนจากเว็บ
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        <h3 className="text-base sm:text-lg font-black text-slate-800 leading-snug mb-1.5">{p.name}</h3>
-                        <p className="text-xs text-slate-500 font-medium leading-relaxed line-clamp-3 mb-3">
-                          {p.description}
-                        </p>
-
-                        {p.sale_period && (
-                          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 bg-slate-50 px-3 py-1.5 rounded-xl mb-4 border border-slate-100">
-                            <span className="truncate">🗓️ {p.sale_period}</span>
-                          </div>
-                        )}
-
-                        <div className="mt-auto">
-                          <div className="flex items-end justify-between mb-3">
-                            <p className="text-xl sm:text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-rose-500">
-                              {formatPrice(p.price)}
-                            </p>
-                          </div>
-
-                          {isOpen && p.buy_url ? (
-                            <a
-                              href={p.buy_url}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold text-white bg-gradient-to-r from-purple-600 to-rose-500 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all flex items-center justify-center"
-                            >
-                              ไปที่หน้าสั่งซื้อสินค้า
-                            </a>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled
-                              className={`w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold cursor-not-allowed ${
-                                p.status === 'upcoming'
-                                  ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                                  : 'bg-slate-300 text-white'
-                              }`}
-                            >
-                              {statusInfo.disabledBtnText}
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </motion.div>
-                  );
-                })}
+                {visibleDepartmentProducts.map((p) => renderProductCard(p, false))}
               </div>
             )}
           </div>
         </section>
 
-        {/* ---------------- Section 3: วิธีสั่งซื้อและติดต่อ ---------------- */}
+        {/* ---------------- Section 3: สินค้านอกเหนือร้านค้าสาขาวิชา (โครงสร้างเดียวกับสินค้าสาขา) ---------------- */}
+        <section id="sec-shop-external" className="scroll-mt-20">
+          <div className={`p-4 sm:p-6 md:p-9 mb-8 sm:mb-10 ${bentoGlass}`}>
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-4 sm:mb-5 relative">
+              <div className="w-full sm:flex-1 text-center sm:text-left">
+                <SectionBanner text="สินค้านอกเหนือร้านค้าสาขาวิชา" variant="scholarship" />
+              </div>
+              {canManageShop && (
+                <div className="flex items-center justify-center sm:justify-end gap-2 shrink-0 w-full sm:w-auto">
+                  <BannerEditButton
+                    onClick={() => openSettings('external_categories')}
+                    title="ตั้งค่าหมวดหมู่สินค้าภายนอก"
+                    label="หมวดหมู่"
+                  />
+                  <AddButton onClick={() => openCreateProduct('external')} text="เพิ่มสินค้าภายนอก" />
+                </div>
+              )}
+            </div>
+
+            {/* แถบคำอธิบายชี้แจง */}
+            <div className="mb-6 rounded-2xl bg-amber-50/90 border border-amber-200/80 px-4 py-3 flex items-start sm:items-center gap-3">
+              <span className="text-xl shrink-0">📢</span>
+              <p className="text-xs sm:text-sm text-amber-950 font-semibold leading-relaxed">
+                ส่วนนี้ไว้ประชาสัมพันธ์การซื้อ-ขายของที่จำเป็นในการเรียนแต่ทางสาขาไม่มีจำหน่าย เช่น{' '}
+                <span className="font-black text-amber-900">เสื้อช็อป หนังสือเรียน เข็มขัด เน็คไท ตุ้งติ้งตรามหาวิทยาลัย</span> เป็นต้น
+              </p>
+            </div>
+
+            {/* ช่องค้นหาสินค้าภายนอก */}
+            <div className="max-w-xl mx-auto relative mb-5 sm:mb-6">
+              <div className="absolute inset-y-0 left-0 pl-4 sm:pl-5 flex items-center pointer-events-none">
+                <svg className="w-4 h-4 sm:w-5 sm:h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="2.5"
+                    d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+                  />
+                </svg>
+              </div>
+              <input
+                type="text"
+                placeholder="ค้นหาของใช้จำเป็น เสื้อช็อป หนังสือ เข็มขัด..."
+                value={externalSearch}
+                onChange={(e) => setExternalSearch(e.target.value)}
+                className="w-full pl-11 sm:pl-12 pr-4 py-3 sm:py-3.5 bg-slate-50/90 focus:bg-white shadow-2xs rounded-full text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-400 text-sm sm:text-base font-medium transition-all border border-slate-200/80"
+              />
+            </div>
+
+            {/* แท็บหมวดหมู่สินค้าภายนอก */}
+            <div className="flex items-center sm:justify-center gap-2 mb-7 sm:mb-9 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+              {['ทั้งหมด', ...externalCategoriesList].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveExternalCat(cat)}
+                  className={`px-4 sm:px-5 py-2 sm:py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 whitespace-nowrap shrink-0 cursor-pointer ${
+                    activeExternalCat === cat
+                      ? 'bg-slate-900 text-white shadow-sm'
+                      : 'bg-slate-100/80 text-slate-600 hover:bg-purple-50 hover:text-purple-700'
+                  }`}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+
+            {loading ? (
+              <CloudLoader />
+            ) : visibleExternalProducts.length === 0 ? (
+              <div className="text-center py-14 sm:py-16 bg-slate-50/70 rounded-2xl border border-dashed border-slate-200">
+                <p className="text-4xl sm:text-5xl mb-3">🎒</p>
+                <p className="text-base sm:text-lg font-black text-slate-800">ยังไม่มีรายการสินค้านอกเหนือร้านค้าสาขาวิชา</p>
+                <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                  {canManageShop
+                    ? 'แอดมินสามารถกดปุ่ม "เพิ่มสินค้าภายนอก" เพื่ออัปโหลดรูปภาพและใส่รายละเอียดได้ทันที'
+                    : 'ลองเปลี่ยนคำค้นหาหรือเลือกหมวดหมู่อื่น'}
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                {visibleExternalProducts.map((p) => renderProductCard(p, true))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* ---------------- Section 4: วิธีสั่งซื้อและติดต่อ ---------------- */}
         <section id="sec-shop-contact" className="scroll-mt-20">
           <div className={`p-4 sm:p-6 md:p-9 mb-10 ${bentoGlass}`}>
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mb-6 sm:mb-8 relative">
@@ -1044,7 +1308,7 @@ export default function Shop() {
       </div>
 
       {/* ========================================================= */}
-      {/* 🔒 Modal 1: ฟอร์มจัดการสินค้า (สำหรับแอดมิน) */}
+      {/* 🔒 Modal 1: ฟอร์มจัดการสินค้า (ใช้ร่วมกันทั้งสินค้าสาขา & สินค้านอกเหนือสาขา) */}
       {/* ========================================================= */}
       <AnimatePresence>
         {canManageShop && showProductForm && (
@@ -1064,9 +1328,22 @@ export default function Shop() {
               className="bg-white rounded-2xl sm:rounded-3xl w-full max-w-2xl flex flex-col max-h-[90vh] overflow-hidden shadow-2xl z-10"
             >
               <div className="px-4 sm:px-6 py-4 sm:py-5 border-b border-slate-100 flex justify-between items-center shrink-0">
-                <h3 className="text-base sm:text-lg font-black text-slate-900">
-                  {productForm.id ? 'แก้ไขข้อมูลสินค้า' : 'เพิ่มสินค้าใหม่'}
-                </h3>
+                <div>
+                  <span
+                    className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold mb-1 ${
+                      productForm.product_type === 'external'
+                        ? 'bg-amber-100 text-amber-800'
+                        : 'bg-purple-100 text-purple-800'
+                    }`}
+                  >
+                    {productForm.product_type === 'external'
+                      ? 'สินค้านอกเหนือร้านค้าสาขาวิชา'
+                      : 'สินค้าประจำร้านค้าสาขาวิชา'}
+                  </span>
+                  <h3 className="text-base sm:text-lg font-black text-slate-900">
+                    {productForm.id ? 'แก้ไขข้อมูลสินค้า' : 'เพิ่มรายการสินค้าใหม่'}
+                  </h3>
+                </div>
                 <button
                   type="button"
                   onClick={() => setShowProductForm(false)}
@@ -1085,14 +1362,20 @@ export default function Shop() {
                     value={productForm.name}
                     onChange={handleProductChange}
                     className={inputClass}
-                    placeholder="เช่น เสื้อช็อป BME"
+                    placeholder={
+                      productForm.product_type === 'external'
+                        ? 'เช่น เสื้อช็อปคณะวิทยาศาสตร์ประยุกต์ / เข็มขัด มจพ.'
+                        : 'เช่น เสื้อโปโล BME'
+                    }
                   />
                 </div>
                 <div>
-                  <label className={labelClass}>ราคา (บาท) *</label>
+                  <label className={labelClass}>
+                    ราคา (บาท) {productForm.product_type === 'department' ? '*' : '(เว้นว่างได้)'}
+                  </label>
                   <input
                     type="number"
-                    required
+                    required={productForm.product_type === 'department'}
                     name="price"
                     value={productForm.price}
                     onChange={handleProductChange}
@@ -1114,6 +1397,18 @@ export default function Shop() {
                   </select>
                 </div>
                 <div>
+                  <label className={labelClass}>ลำดับการแสดงในสถานะนี้ (เช่น 1, 2, 3)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    name="display_order"
+                    value={productForm.display_order}
+                    onChange={handleProductChange}
+                    className={inputClass}
+                    placeholder="เช่น 1 (แสดงก่อนในสถานะที่เลือก)"
+                  />
+                </div>
+                <div>
                   <label className={labelClass}>หมวดหมู่</label>
                   <select
                     name="category"
@@ -1121,15 +1416,15 @@ export default function Shop() {
                     onChange={handleProductChange}
                     className={`${inputClass} cursor-pointer`}
                   >
-                    {(settings.categories || []).map((c) => (
+                    {activeModalCategories.map((c) => (
                       <option key={c} value={c}>
                         {c}
                       </option>
                     ))}
                   </select>
                 </div>
-                <div>
-                  <label className={labelClass}>ป้ายกำกับพิเศษ (สีแดงมุมการ์ด)</label>
+                <div className="sm:col-span-2">
+                  <label className={labelClass}>ป้ายกำกับพิเศษ (มุมซ้ายบนการ์ด)</label>
                   <select
                     name="badge"
                     value={productForm.badge}
@@ -1143,6 +1438,19 @@ export default function Shop() {
                     ))}
                   </select>
                 </div>
+
+                {productForm.product_type === 'external' && (
+                  <div className="sm:col-span-2">
+                    <label className={labelClass}>แหล่งจัดซื้อ / ผู้จำหน่าย (เช่น สโมสรนักศึกษาคณะฯ / ศูนย์หนังสือ มจพ.)</label>
+                    <input
+                      name="seller_name"
+                      value={productForm.seller_name}
+                      onChange={handleProductChange}
+                      placeholder="ระบุสถานที่ซื้อหรือเพจผู้จำหน่าย"
+                      className={inputClass}
+                    />
+                  </div>
+                )}
 
                 <div className="sm:col-span-2 border border-slate-200 p-4 rounded-xl bg-slate-50">
                   <label className={labelClass}>อัปโหลดรูปภาพสินค้า (ขนาด 1080 × 1350 px / อัตราส่วน 4:5)</label>
@@ -1183,23 +1491,23 @@ export default function Shop() {
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className={labelClass}>ระยะเวลาการขาย (แสดงให้ลูกค้าเห็น)</label>
+                  <label className={labelClass}>ระยะเวลาการขาย / รอบเปิดจอง (แสดงให้ลูกค้าเห็น)</label>
                   <input
                     name="sale_period"
                     value={productForm.sale_period}
                     onChange={handleProductChange}
-                    placeholder="เช่น 1 - 31 ส.ค. 69"
+                    placeholder="เช่น 1 - 31 ส.ค. 69 หรือ จำหน่ายตลอดปีการศึกษา"
                     className={inputClass}
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className={labelClass}>ลิงก์สำหรับสั่งซื้อ (Google Form, Line Shop ฯลฯ)</label>
+                  <label className={labelClass}>ลิงก์สำหรับสั่งซื้อ / ช่องทางประชาสัมพันธ์ (Facebook, Form, Line ฯลฯ)</label>
                   <input
                     name="buy_url"
                     type="url"
                     value={productForm.buy_url}
                     onChange={handleProductChange}
-                    placeholder="วางลิงก์หน้าสั่งซื้อ"
+                    placeholder="วางลิงก์ปลายทาง (เว้นว่างได้หากซื้อที่ร้านโดยตรง)"
                     className={inputClass}
                   />
                 </div>
@@ -1211,7 +1519,7 @@ export default function Shop() {
                     value={productForm.description}
                     onChange={handleProductChange}
                     className={inputClass}
-                    placeholder="ไซส์ สี หรือรายละเอียดจัดส่ง..."
+                    placeholder="ไซส์ สี วิธีวัดขนาด หรือรายละเอียดสถานที่ซื้อ..."
                   />
                 </div>
 
@@ -1224,9 +1532,9 @@ export default function Shop() {
                       className="w-5 h-5 rounded accent-purple-600 cursor-pointer shrink-0"
                     />
                     <span className="text-xs sm:text-sm font-bold text-slate-700">
-                      แสดงสินค้านี้บนเว็บ{' '}
+                      แสดงรายการนี้บนเว็บ{' '}
                       <span className="text-[11px] text-slate-400 font-normal block sm:inline">
-                        (ถ้าเอาติ๊กออก ลูกค้าจะไม่เห็นสินค้านี้)
+                        (ถ้าเอาติ๊กออก ผู้เข้าชมจะไม่เห็นรายการนี้)
                       </span>
                     </span>
                   </label>
@@ -1284,7 +1592,9 @@ export default function Shop() {
                   {settingsModalType === 'header'
                     ? 'แก้ไขข้อความส่วนหัว'
                     : settingsModalType === 'categories'
-                    ? 'ตั้งค่าหมวดหมู่สินค้า'
+                    ? 'ตั้งค่าหมวดหมู่สินค้าสาขาวิชา'
+                    : settingsModalType === 'external_categories'
+                    ? 'ตั้งค่าหมวดหมู่สินค้านอกเหนือร้านค้าสาขาวิชา'
                     : settingsModalType === 'steps'
                     ? 'แก้ไขขั้นตอนสั่งซื้อ'
                     : 'ตั้งค่า'}
@@ -1323,7 +1633,7 @@ export default function Shop() {
 
                 {settingsModalType === 'categories' && (
                   <div>
-                    <label className={labelClass}>พิมพ์หมวดหมู่สินค้า (คั่นแต่ละชื่อด้วยลูกน้ำ ",")</label>
+                    <label className={labelClass}>พิมพ์หมวดหมู่สินค้าสาขา (คั่นแต่ละชื่อด้วยลูกน้ำ ",")</label>
                     <textarea
                       rows="4"
                       value={settingsForm.categoriesText}
@@ -1333,6 +1643,22 @@ export default function Shop() {
                     />
                     <p className="text-[11px] text-slate-500 mt-2 font-medium">
                       หมายเหตุ: ชื่อหมวดหมู่แนะนำสำหรับไอคอนและสีอัตโนมัติ: เสื้อ & แฟชั่น, แก้ว & ขวดน้ำ, เครื่องเขียน, ของที่ระลึก, อื่นๆ
+                    </p>
+                  </div>
+                )}
+
+                {settingsModalType === 'external_categories' && (
+                  <div>
+                    <label className={labelClass}>พิมพ์หมวดหมู่สินค้านอกเหนือร้านค้าสาขา (คั่นแต่ละชื่อด้วยลูกน้ำ ",")</label>
+                    <textarea
+                      rows="4"
+                      value={settingsForm.externalCategoriesText}
+                      onChange={(e) => setSettingsForm((s) => ({ ...s, externalCategoriesText: e.target.value }))}
+                      className={inputClass}
+                      placeholder="เครื่องแต่งกายนักศึกษา, หนังสือ & ชีทเรียน, เสื้อช็อปคณะฯ, ของใช้จำเป็น, อื่นๆ"
+                    />
+                    <p className="text-[11px] text-slate-500 mt-2 font-medium">
+                      หมายเหตุ: ชื่อหมวดหมู่แนะนำสำหรับไอคอนและสีอัตโนมัติ: เครื่องแต่งกายนักศึกษา, หนังสือ & ชีทเรียน, เสื้อช็อปคณะฯ, ของใช้จำเป็น, อื่นๆ
                     </p>
                   </div>
                 )}
@@ -1348,6 +1674,12 @@ export default function Shop() {
                       placeholder={'ขั้นตอนที่ 1...\nขั้นตอนที่ 2...'}
                     />
                   </div>
+                )}
+
+                {formError && (
+                  <p className="text-rose-600 font-bold text-xs sm:text-sm bg-rose-50 p-2.5 rounded-xl text-center border border-rose-200">
+                    {formError}
+                  </p>
                 )}
               </div>
 

@@ -17,7 +17,9 @@ import Admission from './pages/Admission';
 
 // 📌 3. หมวดหมู่บริการนักศึกษา (Student Services)
 import AcademicCalendar from './pages/StudentServices/AcademicCalendar';
-import WebServices from './pages/StudentServices/WebServices';
+import AcademicITServices from './pages/StudentServices/AcademicITServices';
+import StudentWelfareGuide from './pages/StudentServices/StudentWelfareGuide';
+import Transportation from './pages/StudentServices/Transportation';
 
 // 📌 4. หมวดหมู่แผนการเรียน (Study)
 import Curriculum from './pages/Study/Curriculum';
@@ -85,9 +87,12 @@ export default function App() {
                 <Route path="/admission" element={<Admission />} />
 
                 {/* --- หมวดหมู่บริการนักศึกษา --- */}
-                <Route path="/student-services" element={<Navigate to="/student-services/web" replace />} />
+                <Route path="/student-services" element={<Navigate to="/student-services/academic-it" replace />} />
                 <Route path="/student-services/calendar" element={<AcademicCalendar />} />
-                <Route path="/student-services/web" element={<WebServices />} />
+                <Route path="/student-services/academic-it" element={<AcademicITServices />} />
+                <Route path="/student-services/welfare" element={<StudentWelfareGuide />} />
+                <Route path="/student-services/transportation" element={<Transportation />} />
+                <Route path="/student-services/web" element={<Navigate to="/student-services/academic-it" replace />} />
 
                 {/* --- หมวดหมู่แผนการเรียน --- */}
                 <Route path="/curriculum" element={<Curriculum />} />
@@ -195,7 +200,7 @@ export default function App() {
                       <li><Link to="/about/department" className="text-sm text-slate-600 font-medium hover:text-rose-600 transition-colors flex items-center gap-1.5"><span className="text-[10px]">▶</span> เกี่ยวกับสาขาวิชา</Link></li>
                       <li><Link to="/admission" className="text-sm text-slate-600 font-medium hover:text-rose-600 transition-colors flex items-center gap-1.5"><span className="text-[10px]">▶</span> สมัครเรียน</Link></li>
                       <li><Link to="/events" className="text-sm text-slate-600 font-medium hover:text-rose-600 transition-colors flex items-center gap-1.5"><span className="text-[10px]">▶</span> ข่าวสารและกิจกรรม</Link></li>
-                      <li><Link to="/student-services/web" className="text-sm text-slate-600 font-medium hover:text-rose-600 transition-colors flex items-center gap-1.5"><span className="text-[10px]">▶</span> บริการนักศึกษา</Link></li>
+                      <li><Link to="/student-services/academic-it" className="text-sm text-slate-600 font-medium hover:text-rose-600 transition-colors flex items-center gap-1.5"><span className="text-[10px]">▶</span> บริการนักศึกษา</Link></li>
                       <li><Link to="/curriculum" className="text-sm text-slate-600 font-medium hover:text-rose-600 transition-colors flex items-center gap-1.5"><span className="text-[10px]">▶</span> แผนการเรียน</Link></li>
                       <li><Link to="/alumni/relations" className="text-sm text-slate-600 font-medium hover:text-rose-600 transition-colors flex items-center gap-1.5"><span className="text-[10px]">▶</span> ศิษย์เก่าสัมพันธ์</Link></li>
                       <li><Link to="/shop" className="text-sm text-slate-600 font-medium hover:text-rose-600 transition-colors flex items-center gap-1.5"><span className="text-[10px]">▶</span> ร้านค้าสาขาวิชา</Link></li>

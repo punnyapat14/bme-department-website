@@ -464,9 +464,9 @@ export default function Admission() {
     const filePath = `admission/${fileName}`; 
 
     try {
-      const { error: uploadError } = await supabase.storage.from('EVENT').upload(filePath, file);
+      const { error: uploadError } = await supabase.storage.from('Event').upload(filePath, file);
       if (uploadError) throw uploadError;
-      const { data } = supabase.storage.from('EVENT').getPublicUrl(filePath);
+      const { data } = supabase.storage.from('Event').getPublicUrl(filePath);
       setFormData(prev => ({ ...prev, [targetField]: data.publicUrl }));
     } catch (error) {
       alert('อัปโหลดรูปภาพไม่สำเร็จ: ' + error.message);
@@ -752,46 +752,6 @@ export default function Admission() {
       <AuroraBackground />
 
       <div className="relative z-10 max-w-[1250px] mx-auto px-4 sm:px-6">
-        
-        {/* ---------------- Live Status Badge ---------------- */}
-        {(isStatusActive || canManage) && (
-          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }} className="flex justify-center pt-1">
-            <div className={`relative inline-flex items-center justify-center gap-2 sm:gap-2.5 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full shadow-sm border backdrop-blur-md transition-all max-w-full ${isStatusActive ? `${activeStatusStyle.bg} ${activeStatusStyle.border}` : 'bg-slate-100/90 border-slate-200 opacity-75'}`}>
-              <span className="relative flex h-2 w-2 sm:h-2.5 sm:w-2.5 shrink-0">
-                {isStatusActive && <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${activeStatusStyle.ping}`}></span>}
-                <span className={`relative inline-flex rounded-full h-2 w-2 sm:h-2.5 sm:w-2.5 ${isStatusActive ? activeStatusStyle.dot : 'bg-slate-400'}`}></span>
-              </span>
-
-              <span className={`text-[11px] sm:text-xs md:text-sm font-extrabold tracking-tight truncate ${isStatusActive ? activeStatusStyle.text : 'text-slate-600'}`}>
-                {statusText}
-                {!isStatusActive && canManage && <span className="ml-1 text-[10px] font-bold text-slate-500">(ซ่อน)</span>}
-              </span>
-
-              {statusBtnUrl && (
-                <a 
-                  href={statusBtnUrl} 
-                  target="_blank" 
-                  rel="noreferrer" 
-                  className={`inline-flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-bold shadow-sm transition-all hover:scale-105 shrink-0 ${isStatusActive ? activeStatusStyle.btn : 'bg-slate-600 text-white'}`}
-                >
-                  {statusBtnText}
-                  <svg className="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
-                </a>
-              )}
-
-              {canManage && (
-                <button
-                  type="button"
-                  onClick={() => openModal('status_badge')}
-                  title="แก้ไขแถบสถานะการรับสมัคร"
-                  className="w-6 h-6 sm:w-7 sm:h-7 flex items-center justify-center bg-[#a2abb3] text-white rounded-full shadow-sm hover:bg-slate-600 transition-all active:scale-95 shrink-0 cursor-pointer"
-                >
-                  <svg className="w-3 h-3 sm:w-3.5 sm:h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-                </button>
-              )}
-            </div>
-          </motion.div>
-        )}
 
         {/* ---------------- Header Section ---------------- */}
         <div className="text-center max-w-4xl mx-auto pt-2 sm:pt-3 pb-3 sm:pb-4 relative">
@@ -1441,11 +1401,6 @@ export default function Admission() {
 
                 {/* หัวข้อและคำอธิบาย */}
                 <div className={`md:col-span-7 lg:col-span-8 flex flex-col justify-center ${canManage ? 'pt-4 md:pt-0' : ''}`}>
-                  <span className="inline-flex items-center gap-1.5 self-start px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-[11px] font-extrabold tracking-wide mb-2.5">
-                    <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.3" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-                    <span>SENIOR PORTFOLIO SHARING</span>
-                  </span>
-
                   <h3 className="text-lg sm:text-2xl font-black text-slate-900 leading-snug mb-2.5">
                     {shareTitle}
                   </h3>
@@ -1565,17 +1520,17 @@ export default function Admission() {
                               <h4 className="text-[15px] sm:text-base font-black text-slate-900 leading-snug">
                                 {port.full_name}
                               </h4>
-                              {port.nickname && (
+                              {port.nickname && port.nickname.trim() !== '-' && (
                                 <span className="text-xs font-extrabold text-purple-700 bg-purple-100/80 px-2 py-0.5 rounded-md">
-                                  ({port.nickname})
+                                  ({port.nickname.trim()})
                                 </span>
                               )}
                             </div>
 
-                            {port.school && (
+                            {port.school && port.school.trim() !== '-' && (
                               <p className="text-xs text-slate-600 font-semibold mt-1.5 flex items-start gap-1.5">
                                 <svg className="w-3.5 h-3.5 text-rose-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
-                                <span className="leading-snug">{port.school}</span>
+                                <span className="leading-snug">{port.school.trim()}</span>
                               </p>
                             )}
                           </div>
@@ -2170,14 +2125,13 @@ export default function Admission() {
                           required
                           value={formData.full_name || ''}
                           onChange={e => setFormData({ ...formData, full_name: e.target.value })}
-                          placeholder="เช่น นายปุญญพัฒน์ หล่าบุตรศรี"
+                          placeholder="เช่น นายสมใจ ใจดี"
                           className="w-full p-3 bg-white border border-slate-200 rounded-xl text-sm"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">ชื่อเล่น *</label>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">ชื่อเล่น (ไม่บังคับ)</label>
                         <input
-                          required
                           value={formData.nickname || ''}
                           onChange={e => setFormData({ ...formData, nickname: e.target.value })}
                           placeholder="เช่น พี่..."
@@ -2188,9 +2142,8 @@ export default function Admission() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div className="sm:col-span-2">
-                        <label className="block text-xs font-bold text-slate-700 mb-1">โรงเรียนเดิม *</label>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">โรงเรียนเดิม (ไม่บังคับ)</label>
                         <input
-                          required
                           value={formData.school || ''}
                           onChange={e => setFormData({ ...formData, school: e.target.value })}
                           placeholder="เช่น โรงเรียน..."

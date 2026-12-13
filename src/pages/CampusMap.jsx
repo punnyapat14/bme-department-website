@@ -1,0 +1,1 @@
+<iframe src="[https://sutiporn03082547-eng.github.io/kmutnb-3d-map/](https://sutiporn03082547-eng.github.io/kmutnb-3d-map/)" className="w-full h-[calc(100vh-110px)] border-0" />

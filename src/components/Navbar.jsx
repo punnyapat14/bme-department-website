@@ -109,10 +109,12 @@ export default function Navbar() {
       symbols: 'สัญลักษณ์และแบรนด์',
       songs: 'บทเพลง',
       academicCalendar: 'ปฏิทินการศึกษา',
-      webServices: 'เว็บไซต์และการบริการ',
+      academicIT: 'ระบบการศึกษาและบริการไอที',
+      welfareGuide: 'สวัสดิการและคู่มือนักศึกษา',
+      transportation: 'การเดินทางมายัง มจพ.',
       campusMap: 'แผนที่มหาวิทยาลัย 3D',
-      alumniSystem: 'ระบบข้อมูลศิษย์เก่า',
-      alumniRelations: 'ศิษย์เก่าสัมพันธ์',
+      alumniSystem: 'เครือข่ายศิษย์เก่า',
+      alumniRelations: 'กิจกรรมศิษย์เก่าสัมพันธ์',
       admission: 'สมัครเรียน',
       adminPanel: 'จัดการระบบ',
       menuTitle: 'เมนูหลัก'
@@ -136,7 +138,9 @@ export default function Navbar() {
       symbols: 'Symbols & Branding',
       songs: 'Songs',
       academicCalendar: 'Academic Calendar',
-      webServices: 'Websites & Services',
+      academicIT: 'Academic & IT Services',
+      welfareGuide: 'Welfare & Student Guide',
+      transportation: 'Transportation to KMUTNB',
       campusMap: 'KMUTNB 3D Map',
       alumniSystem: 'Alumni Database',
       alumniRelations: 'Alumni Relations',
@@ -163,7 +167,9 @@ export default function Navbar() {
       symbols: '标志与品牌',
       songs: '歌曲',
       academicCalendar: '校历',
-      webServices: '网站与服务',
+      academicIT: '教务与IT服务',
+      welfareGuide: '学生福利与指南',
+      transportation: '交通指南',
       campusMap: '大学3D地图',
       alumniSystem: '校友数据库',
       alumniRelations: '校友关系',
@@ -221,7 +227,7 @@ export default function Navbar() {
       active: isPathActive('/events'),
       icon: (
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1m2 13a2 2 0 0 1-2-2V7m2 13a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z" />
         </svg>
       )
     },
@@ -237,7 +243,9 @@ export default function Navbar() {
       ),
       links: [
         { path: '/student-services/calendar', label: t[language].academicCalendar },
-        { path: '/student-services/web', label: t[language].webServices },
+        { path: '/student-services/academic-it', label: t[language].academicIT },
+        { path: '/student-services/welfare', label: t[language].welfareGuide },
+        { path: '/student-services/transportation', label: t[language].transportation },
         { href: CAMPUS_MAP_URL, label: t[language].campusMap, external: true }
       ]
     },
@@ -506,7 +514,7 @@ export default function Navbar() {
                   <DownTriangleIcon active={isPathActive('/student-services')} />
                   {isPathActive('/student-services') && <ActiveRedBar />}
                 </div>
-                <div className="absolute top-full left-0 w-60 pt-2 opacity-0 invisible translate-y-2 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 transition-all duration-200 z-[110]">
+                <div className="absolute top-full left-0 w-64 pt-2 opacity-0 invisible translate-y-2 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 transition-all duration-200 z-[110]">
                   <div className="bg-[#1f1f1f] rounded-2xl shadow-xl border-t-[3px] border-red-600 overflow-hidden flex flex-col py-1.5">
                     <Link
                       to="/student-services/calendar"
@@ -515,10 +523,22 @@ export default function Navbar() {
                       {t[language].academicCalendar}
                     </Link>
                     <Link
-                      to="/student-services/web"
+                      to="/student-services/academic-it"
                       className="block w-full px-5 py-2.5 text-gray-200 hover:bg-purple-900 hover:text-white text-sm font-medium transition-colors"
                     >
-                      {t[language].webServices}
+                      {t[language].academicIT}
+                    </Link>
+                    <Link
+                      to="/student-services/welfare"
+                      className="block w-full px-5 py-2.5 text-gray-200 hover:bg-purple-900 hover:text-white text-sm font-medium transition-colors"
+                    >
+                      {t[language].welfareGuide}
+                    </Link>
+                    <Link
+                      to="/student-services/transportation"
+                      className="block w-full px-5 py-2.5 text-gray-200 hover:bg-purple-900 hover:text-white text-sm font-medium transition-colors"
+                    >
+                      {t[language].transportation}
                     </Link>
                     <a
                       href={CAMPUS_MAP_URL}
